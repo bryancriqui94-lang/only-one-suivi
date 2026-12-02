@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=2611-1630"></script>
+<script src="config.js?v=0212-1752"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="2611-1630"</script><script src="shim.js?v=2611-1630"></script>
+<script>window.OO_VERSION="0212-1752"</script><script src="shim.js?v=0212-1752"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -5777,6 +5777,22 @@ button.item:active,.alert:active,.mt:active,.fcard:active,.exp:active,.xp:active
     b.classList.add("oo-hit");
     setTimeout(function () { b.classList.remove("oo-hit"); }, 650);
   }, true);
+})();
+</script>
+<script>
+/* Mise à jour automatique : si une version plus récente est en ligne, on la charge */
+(function () {
+  function check() {
+    fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
+      v = (v || "").trim();
+      if (!v || v === window.OO_VERSION) return;
+      var k = "oo-rl-" + v;
+      try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
+      location.replace(location.pathname + "?v=" + encodeURIComponent(v) + location.hash);
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
 })();
 </script>
 </body>
