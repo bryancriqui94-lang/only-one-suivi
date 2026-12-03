@@ -80,7 +80,7 @@ create table if not exists public.demandes_site (
   constraint demandes_site_contact check (coalesce(email, '') <> '' or coalesce(telephone, '') <> ''),
   constraint demandes_site_montant check (
     case when type = 'carte_cadeau'
-      then (case when details ->> 'montant' ~ '^[0-9]{2,4}$' then (details ->> 'montant')::int between 50 and 1200 else false end)
+      then (case when details ->> 'montant' ~ '^[0-9]{2,7}$' then (details ->> 'montant')::int >= 50 else false end)
       else true end)
 );
 alter table public.demandes_site enable row level security;
