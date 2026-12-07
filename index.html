@@ -6558,6 +6558,100 @@ function clientSheet(c) {
 }
 
 
+// ===== Test : style registre inspiré de l'appli Patrimoine (rail, cartes, alertes, échéancier) =====
+document.documentElement.classList.add("sk");
+const SK_IC = {
+  aujourdhui: RF_IC.jour, agenda: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  clients: RF_IC.clients, prospection: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/>', rdv: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', carnet: '<path d="M5 3.5h12.5a1.5 1.5 0 011.5 1.5v14a1.5 1.5 0 01-1.5 1.5H5z"/><circle cx="12.5" cy="10" r="2.2"/><path d="M9.3 16c.5-1.8 1.7-2.8 3.2-2.8s2.7 1 3.2 2.8"/>', prestataires: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9.5 21v-6h5v6"/>', apporteurs: '<path d="M4 12h6l2 2 4-4 4 4"/><path d="M3 7h5M16 7h5"/>',
+  devis: '<path d="M14 2.5H6.5A2 2 0 004.5 4.5v15a2 2 0 002 2h11a2 2 0 002-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4.5"/>', prestations: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>', abos: '<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18.5" cy="17" r="2.5"/>', applis: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>', cartes: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/>', tarifs: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="8" cy="8" r="1.5"/>',
+  accueil: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', chiffres: RF_IC.pilotage, arr: '<path d="M3 17l5-5 4 4 8-9"/><path d="M14 7h6v6"/>', compta: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>', depenses: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>', reels: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/>'
+};
+const SK_LABEL = { aujourdhui: "Actions du jour", accueil: "Bilan" };
+function skCount(v) {
+  try {
+    const t = iso();
+    if (v === "aujourdhui") return todayActions().filter((a) => a.o <= 6).length;
+    if (v === "devis") return state.devis.filter((d) => d.statut === "Envoyé" || d.statut === "En signature").length;
+    if (v === "abos") return state.abonnements.reduce((s, a) => s + oxAbDues(a).length, 0);
+    if (v === "rdv") return state.rdv.filter((r) => r.statut === "Prévu" && r.date === t).length;
+  } catch (e) {
+  }
+  return 0;
+}
+(function skRail() {
+  document.body.insertAdjacentHTML("afterbegin", '<aside class="sk-rail" id="sk-rail" aria-label="Navigation"></aside>');
+})();
+function skRailPaint() {
+  const r = $("#sk-rail");
+  if (!r) return;
+  r.innerHTML = '<div class="sk-brand"><b>Only One</b><span>Suivi · Bryan Criqui</span></div><button type="button" class="sk-find" id="sk-find"><svg viewBox="0 0 24 24">' + RF_IC.search + "</svg>Rechercher<kbd>⌘K</kbd></button>" + HUBS.map((h) => '<div class="sk-grp"><h6>' + esc(h.l) + "</h6>" + h.v.map((v) => {
+    const n = skCount(v);
+    return '<button type="button" class="sk-nav' + (state.view === v ? " on" : "") + '" data-skv="' + v + '"><svg viewBox="0 0 24 24">' + (SK_IC[v] || RF_IC.jour) + "</svg>" + esc(SK_LABEL[v] || SUBL[v] || v) + (n ? '<span class="cnt">' + n + "</span>" : "") + "</button>";
+  }).join("") + "</div>").join("") + '<div class="sk-foot"><button type="button" class="sk-new" id="sk-new"><svg viewBox="0 0 24 24">' + RF_IC.plus + '</svg>Créer</button><span class="sk-sync"><i></i>Synchronisé · version ' + esc(window.OO_VERSION || "") + "</span></div>";
+  r.querySelectorAll("[data-skv]").forEach((b) => b.addEventListener("click", () => {
+    if (location.hash === "#" + b.dataset.skv) setView(b.dataset.skv);
+    else location.hash = b.dataset.skv;
+  }));
+  $("#sk-find").addEventListener("click", () => rfSearchOpen());
+  $("#sk-new").addEventListener("click", rfPlusOpen);
+}
+const skDecorate0 = decorateHub;
+decorateHub = function (v) {
+  skDecorate0(v);
+  skRailPaint();
+  const h1 = v.querySelector("h1");
+  const t = $("#sk-title");
+  if (t) t.textContent = state.view === "aujourdhui" ? "Aujourd'hui" : SK_LABEL[state.view] || SUBL[state.view] || (h1 ? h1.textContent : "");
+};
+(function skTop() {
+  const bar = document.querySelector(".top .bar");
+  if (bar) bar.insertAdjacentHTML("afterbegin", '<h1 class="sk-title" id="sk-title"></h1>');
+})();
+
+// ----- Accueil façon tableau de bord -----
+function renderToday(v) {
+  const t = iso(), m = t.slice(0, 7), r = R();
+  const enc = sumM(state.prestas.filter((p) => p.statut === "Payée" && (paidDate(p) || "").startsWith(m)));
+  const due = sumM(state.prestas.filter((p) => p.statut === "Confirmée" || p.statut === "Réalisée")) + state.abonnements.reduce((s, a) => s + oxAbDues(a).length * oxAbEch(a), 0) + state.applis.reduce((s, a) => s + oxApDues(a).length * oxApEch(a) + (a.statut === "Livrée" && !a.creationPayee ? N(a.fraisCreation) : 0), 0);
+  const mrr = rfMrr(), obj = N(r.objectifAnnuel) / 12;
+  const y = t.slice(0, 4), encY = sumM(state.prestas.filter((p) => p.statut === "Payée" && (paidDate(p) || "").startsWith(y)));
+  const pipe = state.devis.filter((d) => d.statut === "Envoyé" || d.statut === "En signature").reduce((s, d) => s + N(d.total), 0);
+  const A = todayActions(), main = A.filter((a) => a.o <= 6), fid = A.filter((a) => a.o > 6);
+  const kpi = (l, val, s, cls) => '<div class="kpi ' + (cls || "") + '"><div class="l">' + l + '</div><div class="v">' + val + "</div>" + (s ? '<div class="s">' + s + "</div>" : "") + "</div>";
+  const card = (title, body, o) => '<section class="sk-card ' + ((o && o.cls) || "") + '"><div class="hd"><h3>' + title + "</h3>" + (o && o.hint ? '<span class="hint">' + o.hint + "</span>" : "") + (o && o.right ? '<div class="r">' + o.right + "</div>" : "") + '</div><div class="bd">' + body + "</div></section>";
+  const LV = { bad: "bad", warn: "warn", good: "good", info: "info" };
+  const alertRow = (a) => '<div class="sk-alert ' + (LV[a.cls] || "info") + '"><span class="bar"></span><div class="tx"><span class="tg">' + esc(a.tag) + '</span><div class="t1">' + esc(a.t) + "</div>" + (a.s ? '<div class="t2">' + esc(a.s) + "</div>" : "") + '</div><div class="bt">' + a.btns.map((b) => '<button type="button" class="btn-s' + (b[3] ? " p" : "") + '" data-act="' + b[1] + '" data-id="' + esc(b[2]) + '">' + esc(b[0]) + "</button>").join("") + "</div></div>";
+  // Échéancier : RDV, tâches, échéances d'abonnement, dates clés sur 14 jours
+  const ev = [];
+  state.rdv.filter((x) => x.statut === "Prévu" && x.date >= t && x.date <= addDays(t, 14)).forEach((x) => ev.push({ d: x.date, h: x.heure, k: "rdv", a: "RDV · " + x.nom + (x.structure ? " · " + x.structure : ""), b: [x.objet, x.lieu].filter(Boolean).join(" · "), id: x.id }));
+  state.taches.filter((x) => !x.fait && x.echeance && x.echeance >= t && x.echeance <= addDays(t, 14)).forEach((x) => ev.push({ d: x.echeance, k: "tk", a: x.titre, b: "Tâche" }));
+  state.abonnements.filter((a) => a.statut === "Actif").forEach((a) => {
+    const nx = oxNextDue(a.debut, oxAbStep(a), a.payes, a.reconduction ? "" : a.fin);
+    if (nx && nx > t && nx <= addDays(t, 14)) ev.push({ d: nx, k: "in", a: "Échéance " + a.clientNom, b: "Abonnement " + a.formule, v: eur(oxAbEch(a)) });
+  });
+  state.clients.forEach((c) => giftItems(c).filter((g) => g.days >= 0 && g.days <= 14).forEach((g) => ev.push({ d: g.d, k: "brass", a: g.label, b: "Date clé" })));
+  ev.sort((a, b) => (a.d + (a.h || "")).localeCompare(b.d + (b.h || "")));
+  const tl = ev.length ? '<ul class="sk-tl">' + ev.slice(0, 10).map((e) => '<li><span class="d">' + (e.d === t ? "Aujourd'hui" : e.d === addDays(t, 1) ? "Demain" : fdate(e.d).replace(/ \d{4}$/, "")) + (e.h ? "<br>" + e.h.replace(":", "h") : "") + '</span><span class="m ' + e.k + '"></span><div class="x"><div class="a">' + esc(e.a) + "</div>" + (e.b ? '<div class="b">' + esc(e.b) + "</div>" : "") + (e.k === "rdv" && e.d === t ? '<button type="button" class="btn-s p" data-act="oxrdvmode" data-id="' + esc(e.id) + '" style="margin-top:6px">Mode RDV</button>' : "") + '</div><span class="v">' + (e.v || "") + "</span></li>").join("") + "</ul>" : '<div class="sk-empty">Rien de prévu sur les 14 prochains jours.</div>';
+  // Activité par mois
+  const months = [];
+  for (let k = 5; k >= 0; k--) {
+    const mm = oxAddMonths(m + "-01", -k).slice(0, 7);
+    months.push({ m: mm, v: sumM(state.prestas.filter((p) => p.statut === "Payée" && (paidDate(p) || "").startsWith(mm))) });
+  }
+  const mx = Math.max(1, obj, ...months.map((x) => x.v));
+  const chart = '<div class="sk-bars">' + months.map((x) => '<div class="c"><span class="vv">' + (x.v ? eur(x.v) : "") + '</span><i style="height:calc((100% - 40px) * ' + Math.max(0.015, x.v / mx).toFixed(3) + ')"></i><span class="ll">' + new Date(x.m + "-01T12:00:00").toLocaleDateString("fr-FR", { month: "short" }) + "</span></div>").join("") + (obj ? '<b class="obj" style="bottom:calc(22px + (100% - 40px) * ' + (obj / mx).toFixed(3) + ')"><span>objectif ' + eur(obj) + "</span></b>" : "") + "</div>";
+  const day = fday(t);
+  v.innerHTML = '<div class="sk-hello"><div><p class="sk-date">' + esc(day.charAt(0).toUpperCase() + day.slice(1)) + '</p><h1>Bonjour Bryan</h1></div><button type="button" class="dict sk-dict" id="dict-btn"><span class="di"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></span><span><b>Note rapide</b><small>Ton agent la range demain matin</small></span></button></div>' +
+    '<div class="kpis sk-kpis">' + kpi("Encaissé ce mois", eur(enc), obj ? pct(enc / obj) + " de l'objectif mensuel" : "en " + new Date().toLocaleDateString("fr-FR", { month: "long" }), "accent") + kpi("À encaisser", eur(due), "prestas et échéances") + kpi("Revenu récurrent", eur(mrr), "par mois") + kpi("Devis en attente", eur(pipe), plural(state.devis.filter((d) => d.statut === "Envoyé" || d.statut === "En signature").length, "devis")) + kpi("Encaissé en " + y, eur(encY), N(r.objectifAnnuel) ? pct(encY / N(r.objectifAnnuel)) + " de l'objectif" : "") + "</div>" +
+    '<div class="sk-grid">' + card("À traiter", main.length ? main.map(alertRow).join("") : '<div class="sk-empty">Rien d\'urgent. C\'est le moment de prospecter ou de préparer tes prochaines expériences.</div>', { hint: main.length ? plural(main.length, "point") : "" }) + card("Ce qui arrive", tl, { hint: "14 prochains jours", right: '<button type="button" class="btn-s" data-goto="rdv">Tous les RDV</button>' }) + "</div>" +
+    '<div class="sk-grid">' + card("Encaissements des 6 derniers mois", chart, { right: '<button type="button" class="btn-s" data-goto="chiffres">Détail</button>' }) + (fid.length ? card("Faire revenir tes clients", fid.map(alertRow).join(""), { hint: plural(fid.length, "idée") }) : card("Faire revenir tes clients", '<div class="sk-empty">Personne à relancer pour l\'instant.</div>')) + "</div>" + reelsTodayBanner();
+  $("#dict-btn").addEventListener("click", () => noteSheet());
+  v.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", (e) => doAct(b.dataset.act, b.dataset.id, e.currentTarget)));
+  bindOpeners(v);
+  reelsBindToday(v);
+}
+
+
 (async () => {
   const h = location.hash.slice(1);
   setView(VIEWS.includes(h) && h !== "menu" ? h : "aujourdhui");
@@ -7307,6 +7401,154 @@ label{gap:6px;font-size:11.5px}
 .c3-a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .c3-a.p{background:linear-gradient(145deg,#6B3647,#5C1A2E 55%,#541C21);color:#F0EEEA}
 @media (prefers-reduced-motion:reduce){.rf-back,.rf-sheet,.rf-search{animation:none}}
+</style>
+<style>
+/* ===== Test style registre (inspiré de l'appli Patrimoine) ===== */
+html.sk{
+  --bg:#F2F0ED; --surface:#FFFFFF; --surface2:#F7F5F3; --ink:#1B1718; --muted:#6B6264; --line:#E3DDD9;
+  --gold:#5C1A2E; --gold-soft:#B08C64; --gold-wash:#F3ECEA;
+  --good:#2D7A4E; --warn:#A8701A; --bad:#B03A3A; --info:#5C1A2E;
+  --sk-good-soft:#E3F2E8; --sk-warn-soft:#FBF0DC; --sk-bad-soft:#F8E4E4; --sk-acc-soft:#F4E7EA; --sk-brass:#A97A2F; --sk-brass-soft:#F5EDDF;
+  --sk-rail:#2A0D17; --sk-rail-ink:#D9C9CC; --sk-rail-on:#47182A;
+  --lift:0 1px 2px rgba(42,13,23,.06),0 6px 20px rgba(42,13,23,.06); --lift-s:0 1px 2px rgba(42,13,23,.06),0 4px 14px rgba(42,13,23,.05);
+  --card:var(--surface); --r-lg:12px; --r-md:10px;
+}
+@media (prefers-color-scheme:dark){html.sk:not([data-theme="light"]){
+  --bg:#141012; --surface:#1D181A; --surface2:#231D20; --ink:#EEE8E9; --muted:#A79DA0; --line:#352C30;
+  --gold:#E2C9A6; --gold-wash:#2A2023; --info:#E2C9A6;
+  --sk-good-soft:#163024; --sk-warn-soft:#33270F; --sk-bad-soft:#3A1C1C; --sk-acc-soft:#33202A; --sk-brass:#D2A65A; --sk-brass-soft:#2E2618;
+  --sk-rail:#100A0C; --sk-rail-ink:#BFB2B5; --sk-rail-on:#2A1A20; --card:var(--surface)}}
+html.sk body{background:var(--bg);font-size:15px}
+html.sk h1{font-family:var(--serif);font-style:normal;font-weight:600;letter-spacing:.1px}
+html.sk h2{color:var(--muted);letter-spacing:.1em}
+/* Barre du haut claire et collante, titre de la page */
+html.sk .top{background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:none}
+html.sk body::before{background:var(--bg)}
+html.sk .top .brand{display:none}
+html.sk .sk-title{margin:0;font-size:21px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+html.sk .top .bar>div:first-of-type{display:none!important}
+html.sk .fs{border-color:var(--line);color:var(--ink);background:var(--surface);border-radius:10px;width:40px;height:40px}
+html.sk .add{background:var(--gold);color:#fff;border-radius:10px;box-shadow:none;padding:10px 14px}
+html:not(.sk) .sk-rail{display:none}
+/* Cartes nettes */
+html.sk .panel,html.sk .kpi,html.sk .list,html.sk .sheet-panel,html.sk .sk-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--lift-s)}
+html.sk .kpi{padding:13px 15px}
+html.sk .kpi .l{font-size:11px;letter-spacing:.05em;color:var(--muted)}
+html.sk .kpi .v{font-size:22px;font-weight:700;letter-spacing:-.3px;color:var(--ink)}
+html.sk .kpi.lead{background:var(--surface);color:var(--ink);border-top:3px solid var(--sk-brass)}
+html.sk .kpi.lead .l,html.sk .kpi.lead .s{color:var(--muted)}
+html.sk .kpi.lead .v{color:var(--ink)}
+html.sk .kpi.accent{border-top:3px solid var(--sk-brass)}
+html.sk .sk-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+html.sk .item{padding:12px 16px;min-height:54px}
+html.sk button.item:hover{background:var(--surface2)}
+html.sk .item .t{font-weight:600;font-size:15px}
+/* Pastilles douces */
+html.sk .pill{border:0;font-weight:700;font-size:11.5px;padding:3px 9px;border-radius:20px;background:var(--surface2);color:var(--muted)}
+html.sk .pill.st-paid,html.sk .pill.st-done{background:var(--sk-good-soft);color:var(--good)}
+html.sk .pill.st-ok{background:var(--sk-acc-soft);color:var(--gold)}
+html.sk .pill.st-relance,html.sk .pill.st-devis{background:var(--sk-warn-soft);color:var(--warn)}
+html.sk .pill.st-lost{background:var(--sk-bad-soft);color:var(--bad)}
+/* Boutons */
+html.sk .primary,html.sk .btn-s.p{background:var(--gold);color:#fff;border:1px solid var(--gold);box-shadow:none;border-radius:9px}
+html.sk .btn-s{border-radius:9px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:13px;min-height:36px;padding:6px 12px}
+html.sk .btn-s:hover{border-color:var(--gold)}
+html.sk .ghost{border-radius:9px;border-color:var(--line);color:var(--gold);font-weight:600}
+html.sk .chip{border-radius:9px}
+html.sk input,html.sk select,html.sk textarea{border-radius:9px;background:var(--surface);box-shadow:none;border-color:var(--line)}
+/* Onglets façon contrôle segmenté */
+html.sk .subnav{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:none}
+html.sk .subnav button{border-radius:8px;font-weight:600;font-size:13px;color:var(--muted)}
+html.sk .subnav button[aria-selected="true"]{background:var(--gold);color:#fff;box-shadow:none;animation:none}
+/* Barre du bas plate */
+html.sk .rf-nav{background:var(--sk-rail)!important;background-image:none!important;box-shadow:0 -1px 0 rgba(255,255,255,.04)}
+html.sk .rf-nav button[aria-current="page"] .bi{background:var(--sk-rail-on);box-shadow:inset 0 -2px 0 var(--sk-brass)}
+html.sk .rf-plus-in{box-shadow:0 8px 18px rgba(0,0,0,.35),0 0 0 5px var(--sk-rail)}
+/* Accueil */
+.sk-hello{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.sk-date{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--sk-brass);font-weight:700}
+.sk-hello h1{font-size:30px}
+html.sk .sk-dict{width:auto;flex:0 1 330px;padding:10px 14px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--lift-s)}
+html.sk .sk-dict b{color:var(--gold);font-size:15px}
+html.sk .sk-dict small{color:var(--muted)}
+html.sk .sk-dict .di{width:38px;height:38px}
+.sk-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.sk-grid{grid-template-columns:1fr}}
+.sk-card{min-width:0}
+.sk-card>.hd{display:flex;align-items:center;gap:10px;padding:14px 16px 0;flex-wrap:wrap}
+.sk-card>.hd h3{margin:0;font-size:14.5px;font-weight:700;color:var(--ink);letter-spacing:.1px}
+.sk-card>.hd .hint{color:var(--muted);font-size:12px}
+.sk-card>.hd .r{margin-left:auto;display:flex;gap:6px}
+.sk-card>.bd{padding:8px 16px 14px}
+.sk-alert{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.sk-alert:last-child{border-bottom:0}
+.sk-alert .bar{align-self:stretch;border-radius:3px;background:var(--muted)}
+.sk-alert.bad .bar{background:var(--bad)}.sk-alert.warn .bar{background:var(--warn)}.sk-alert.good .bar{background:var(--good)}.sk-alert.info .bar{background:var(--gold)}
+.sk-alert .tg{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.sk-alert .t1{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.sk-alert .t2{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.sk-alert .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:560px){.sk-alert{grid-template-columns:4px minmax(0,1fr)}.sk-alert .bt{grid-column:2;justify-content:flex-start}}
+.sk-tl{list-style:none;margin:0;padding:0}
+.sk-tl li{display:grid;grid-template-columns:74px 12px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.sk-tl li:last-child{border-bottom:0}
+.sk-tl .d{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
+.sk-tl .m{width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--gold)}
+.sk-tl .m.tk{background:var(--warn)}.sk-tl .m.in{background:var(--good)}.sk-tl .m.brass{background:var(--sk-brass)}
+.sk-tl .a{font-weight:600;line-height:1.35}.sk-tl .b{font-size:12px;color:var(--muted)}
+.sk-tl .v{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sk-empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;background:var(--surface2);font-size:13.5px}
+.sk-bars{position:relative;height:190px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding-top:6px}
+.sk-bars .c{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.sk-bars .c i{display:block;width:min(34px,70%);border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#6E3647,#5C1A2E)}
+.sk-bars .c:last-child i{background:linear-gradient(180deg,#D2B08A,#A97A2F)}
+.sk-bars .vv{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.sk-bars .ll{font-size:11px;color:var(--muted);height:18px;text-transform:capitalize}
+.sk-bars .obj{position:absolute;left:0;right:0;border-top:1.5px dashed var(--sk-brass);height:0;pointer-events:none}
+.sk-bars .obj span{position:absolute;right:0;top:-18px;font-size:10.5px;font-weight:700;color:var(--sk-brass);background:var(--surface);padding:0 4px}
+/* Rail de navigation (tablette et ordinateur) */
+.sk-rail{display:none}
+@media(min-width:980px){
+  html.sk .sk-rail{display:flex;flex-direction:column;gap:14px;position:fixed;left:0;top:0;bottom:0;width:236px;z-index:8;background:var(--sk-rail);color:var(--sk-rail-ink);padding:20px 12px;overflow-y:auto}
+  html.sk .top,html.sk main#view,html.sk .sheet{margin-left:236px}
+  html.sk .top .wrap,html.sk main.wrap,html.sk .sheet.wrap{max-width:1280px}
+  html.sk .rf-nav{display:none}
+  html.sk main#view{padding-bottom:60px}
+  html.sk .sheet{padding-bottom:40px}
+  html.sk .subnav{display:none}
+  html.sk .c3-tabs{display:flex}
+  html.sk .c3-bar{bottom:16px}
+}
+.sk-brand{padding:2px 10px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sk-brand b{display:block;font-family:var(--serif);font-size:20px;font-weight:600;color:#fff}
+.sk-brand span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A48F94}
+.sk-find{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#D9C9CC;border-radius:9px;padding:8px 10px;font-size:13px;text-align:left}
+.sk-find svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.sk-find kbd{margin-left:auto;font:600 10.5px var(--sans);opacity:.6}
+.sk-grp{display:flex;flex-direction:column;gap:1px}
+.sk-grp h6{margin:0 10px 5px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9C878C;font-weight:600}
+.sk-nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border:0;background:none;color:var(--sk-rail-ink);font-weight:500;font-size:13.5px;text-align:left;width:100%}
+.sk-nav:hover{background:rgba(255,255,255,.05);color:#fff}
+.sk-nav.on{background:var(--sk-rail-on);color:#fff;box-shadow:inset 3px 0 0 var(--sk-brass)}
+.sk-nav svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.sk-nav .cnt{margin-left:auto;font-size:11px;background:#B03A3A;color:#fff;border-radius:20px;padding:0 7px;font-weight:700}
+.sk-foot{margin-top:auto;display:grid;gap:10px;padding:8px 4px 0}
+.sk-new{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(150deg,#E7D3B6,#C4A584 60%,#A9855D);color:#2A0D17;border:0;border-radius:10px;padding:10px;font-weight:700}
+.sk-new svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.sk-sync{display:flex;align-items:center;gap:7px;font-size:11px;color:#9C878C;padding:0 6px}
+.sk-sync i{width:8px;height:8px;border-radius:50%;background:#4CC38A}
+/* Fiche client et formulaires */
+html.sk .c3-av{border-radius:12px}
+html.sk .c3-bar{border-radius:12px;background:var(--surface)}
+html.sk .c3-a.p{background:var(--gold);border-radius:9px}
+html.sk .act{background:var(--surface)!important;border-radius:10px!important;box-shadow:var(--lift-s)!important}
+html.sk .dict:not(.sk-dict){background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--lift-s)}
+html.sk .dict:not(.sk-dict) b{color:var(--gold)}
+html.sk .dict:not(.sk-dict) small{color:var(--muted)}
+html.sk .ox-st{border-radius:10px;background:var(--surface)}
+html.sk main#view>.head h1{display:none}
+html.sk main#view>.head .sub{margin-top:0}
+@media(max-width:600px){html.sk #fs-btn{display:none!important}html.sk .sk-title{font-size:19px}html.sk .add{padding:9px 12px;font-size:13px}}
 </style>
 </body>
 </html>
