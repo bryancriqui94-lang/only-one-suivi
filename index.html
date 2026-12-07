@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=0712-2300"></script>
+<script src="config.js?v=0712-2320"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0712-2300"</script><script src="shim.js?v=0712-2300"></script>
+<script>window.OO_VERSION="0712-2320"</script><script src="shim.js?v=0712-2320"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -609,7 +609,7 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false"));
   (_a = document.querySelector('.tab[data-v="'.concat(v, '"]'))) == null ? void 0 : _a.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("#menu-btn").hidden = true;
-  const labels = { menu: "Nouvelle presta", prospection: "Nouveau RDV", carnet: "Nouveau contact", rdv: "Nouveau RDV", devis: "Nouveau devis", accueil: "Nouvelle presta", prestations: "Nouvelle presta", clients: "Nouveau client", tarifs: "Nouvelle formule", agenda: "Nouvelle tâche", depenses: "Nouvelle dépense", compta: "Nouvelle presta", arr: "Nouveau contrat", apporteurs: "Nouvel apport", reels: "Nouveau Reel", cartes: "Nouvelle carte", abos: "Nouvel abonnement", applis: "Nouvelle appli", prestataires: "Nouveau prestataire" };
+  const labels = { menu: "Nouvelle presta", prospection: "Nouveau RDV", carnet: "Nouveau contact", rdv: "Nouveau RDV", devis: "Nouveau devis", accueil: "Nouvelle presta", prestations: "Nouvelle presta", clients: "Nouveau client", tarifs: "Nouvelle offre", agenda: "Nouvelle tâche", depenses: "Nouvelle dépense", compta: "Nouvelle presta", arr: "Nouveau contrat", apporteurs: "Nouvel apport", reels: "Nouveau Reel", cartes: "Nouvelle carte", abos: "Nouvel abonnement", applis: "Nouvelle appli", prestataires: "Nouveau prestataire" };
   $("#add-btn").textContent = labels[v] || "Nouvelle presta";
   closeSheet();
   render();
@@ -625,7 +625,7 @@ window.addEventListener("hashchange", () => {
 });
 $("#add-btn").addEventListener("click", () => {
   if (!ready) return;
-  ({ prospection: () => rdvForm(), carnet: () => contactForm(), rdv: () => rdvForm(), devis: () => devisEditor(), clients: () => clientForm(), tarifs: () => formuleForm(), agenda: () => tacheForm(), depenses: () => depenseForm(), arr: () => contratForm(), apporteurs: () => apportForm(), reels: () => reelForm(), cartes: () => carteForm(), abos: () => abForm(), applis: () => apForm(), prestataires: () => ppForm() }[state.view] || (() => prestaForm()))();
+  ({ prospection: () => rdvForm(), carnet: () => contactForm(), rdv: () => rdvForm(), devis: () => devisEditor(), clients: () => clientForm(), tarifs: () => formuleForm({ groupe: state.lcg }), agenda: () => tacheForm(), depenses: () => depenseForm(), arr: () => contratForm(), apporteurs: () => apportForm(), reels: () => reelForm(), cartes: () => carteForm(), abos: () => abForm(), applis: () => apForm(), prestataires: () => ppForm() }[state.view] || (() => prestaForm()))();
 });
 function render() {
   const v = $("#view");
@@ -5245,10 +5245,11 @@ state.ppsearch = "";
 ARM.push("oxabpaid", "oxappaid", "oxcrpaid", "oxabdone");
 
 const OX_FORMULES = [
-  { k: "Proximité", m: 149, l: "Moins de 10 salariés", r: "Une fois par trimestre" },
-  { k: "Essentiel", m: 390, l: "10 à 40 salariés", r: "Une fois par mois" },
-  { k: "Privilège", m: 890, l: "20 à 80 salariés", r: "Tous les quinze jours" },
-  { k: "Excellence", m: 1690, l: "Plus de 80 salariés ou sur devis", r: "Chaque semaine" },
+  { k: "Proximité", m: 250, l: "Moins de 10 salariés · 290 € sans engagement", r: "Une fois par trimestre" },
+  { k: "Essentiel", m: 590, l: "10 à 40 salariés · 690 € sans engagement", r: "Une fois par mois" },
+  { k: "Essentiel Plus", m: 990, l: "10 à 60 salariés · 1 150 € sans engagement", r: "Tous les quinze jours" },
+  { k: "Privilège", m: 1290, l: "20 à 80 salariés · 1 490 € sans engagement", r: "Tous les quinze jours" },
+  { k: "Excellence", m: 2190, l: "Plus de 80 salariés · dès 2 490 € sans engagement", r: "Chaque semaine" },
   { k: "Sur mesure", m: 0, l: "Formule construite avec le client", r: "" }
 ];
 const OX_RYTHMES = ["Une fois par trimestre", "Une fois par mois", "Tous les quinze jours", "Chaque semaine", "À la demande"];
@@ -5561,7 +5562,7 @@ async function oxQrCardDownload() {
 
 // ----- Abonnements entreprise -----
 const oxAbStep = (a) => (a.paiement === "Annuel" ? 12 : 1);
-const oxAbEch = (a) => (a.paiement === "Annuel" ? N(a.montantAnnuel) || N(a.montant) * 10 : N(a.montant));
+const oxAbEch = (a) => (a.paiement === "Annuel" ? N(a.montantAnnuel) || N(a.montant) * 12 : N(a.montant));
 const oxAbMensuel = (a) => (a.paiement === "Annuel" ? oxAbEch(a) / 12 : N(a.montant));
 const oxAbDues = (a) => (a.statut === "Actif" ? oxDues(a.debut, oxAbStep(a), a.payes, a.reconduction ? "" : a.fin) : []);
 function oxTier(eff) {
@@ -5584,7 +5585,7 @@ function renderAbos(v) {
     const nx = oxNextDue(a.debut, oxAbStep(a), a.payes, a.reconduction ? "" : a.fin), up = oxUpgrade(a), late = oxAbDues(a).length;
     return '<button type="button" class="item" data-oxab="' + esc(a.id) + '"><span class="t">' + esc(a.clientNom || "Client") + " · " + esc(a.formule) + '</span><span class="a">' + eur(oxAbEch(a)) + (a.paiement === "Annuel" ? " / an" : " / mois") + '</span><span class="m">' + (late ? "<em>" + plural(late, "échéance") + " à encaisser</em> · " : nx && a.statut === "Actif" ? "Prochaine échéance le " + fdate(nx) + " · " : "") + (a.fin ? (a.reconduction ? "Reconduit le " : "Fin le ") + fdate(a.fin) : "") + (up ? " · passer en " + up : "") + '</span><span class="b"><span class="pill ' + (OX_ST_CLASS[a.statut] || "") + '">' + esc(a.statut) + "</span></span></button>";
   };
-  v.innerHTML = '<div class="head"><div><h1>Abonnements</h1><p class="sub">Tes formules entreprise : échéances, renouvellements et montées en gamme.</p></div></div><section class="kpis"><div class="kpi lead"><div class="l">Revenu mensuel récurrent</div><div class="v">' + eur(mrr) + '</div><div class="s">' + plural(act.length, "abonnement") + " actif" + (act.length > 1 ? "s" : "") + '</div></div><div class="kpi"><div class="l">Sur 12 mois</div><div class="v">' + eur(mrr * 12) + '</div><div class="s">si tout est reconduit</div></div><div class="kpi"><div class="l">À encaisser</div><div class="v">' + eur(dues.reduce((s, x) => s + oxAbEch(x.a), 0)) + '</div><div class="s">' + plural(dues.length, "échéance") + '</div></div><div class="kpi"><div class="l">À renouveler</div><div class="v">' + soon.length + '</div><div class="s">dans les 60 jours</div></div></section><button class="dict" type="button" id="ab-new"><span class="di"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18.5" cy="17" r="2.5"/></svg></span><span><b>Nouvel abonnement</b><small>Proximité 149 €, Essentiel 390 €, Privilège 890 €, Excellence dès 1 690 € par mois. En annuel, 2 mois offerts.</small></span></button>' + (list.length ? '<section><div class="list">' + list.map(row).join("") + "</div></section>" : '<div class="empty"><p class="q">Aucun abonnement pour l\'instant</p><p>Dès qu\'une entreprise signe une formule, ajoute la ici : l\'appli te rappellera chaque échéance et le renouvellement.</p></div>');
+  v.innerHTML = '<div class="head"><div><h1>Abonnements</h1><p class="sub">Tes formules entreprise : échéances, renouvellements et montées en gamme.</p></div></div><section class="kpis"><div class="kpi lead"><div class="l">Revenu mensuel récurrent</div><div class="v">' + eur(mrr) + '</div><div class="s">' + plural(act.length, "abonnement") + " actif" + (act.length > 1 ? "s" : "") + '</div></div><div class="kpi"><div class="l">Sur 12 mois</div><div class="v">' + eur(mrr * 12) + '</div><div class="s">si tout est reconduit</div></div><div class="kpi"><div class="l">À encaisser</div><div class="v">' + eur(dues.reduce((s, x) => s + oxAbEch(x.a), 0)) + '</div><div class="s">' + plural(dues.length, "échéance") + '</div></div><div class="kpi"><div class="l">À renouveler</div><div class="v">' + soon.length + '</div><div class="s">dans les 60 jours</div></div></section><button class="dict" type="button" id="ab-new"><span class="di"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18.5" cy="17" r="2.5"/></svg></span><span><b>Nouvel abonnement</b><small>Proximité 250 €, Essentiel 590 €, Privilège 1 290 €, Excellence dès 2 190 € par mois, avec engagement 12 mois.</small></span></button>' + (list.length ? '<section><div class="list">' + list.map(row).join("") + "</div></section>" : '<div class="empty"><p class="q">Aucun abonnement pour l\'instant</p><p>Dès qu\'une entreprise signe une formule, ajoute la ici : l\'appli te rappellera chaque échéance et le renouvellement.</p></div>');
   $("#ab-new").addEventListener("click", () => abForm());
   v.querySelectorAll("[data-oxab]").forEach((b) => b.addEventListener("click", () => abForm(state.abonnements.find((x) => x.id === b.dataset.oxab))));
 }
@@ -5600,17 +5601,17 @@ function abForm(a) {
     if (fromF && f.r) $("#ab-r").value = f.r;
     const an = $("#ab-p").value === "Annuel";
     $("#ab-an-l").hidden = !an;
-    if (an && (!$("#ab-an").value || fromF)) $("#ab-an").value = Math.round(N($("#ab-m").value) * 10);
+    if (an && (!$("#ab-an").value || fromF)) $("#ab-an").value = Math.round(N($("#ab-m").value) * 12);
     const fin = $("#ab-d").value ? oxAddMonths($("#ab-d").value, N($("#ab-du").value) || 12) : "";
     if (!a.fin || fromF === "dates") $("#ab-fin").value = fin;
     const c = oxClient($("#ab-c").value), tier = c && oxTier(c.effectif);
-    $("#ab-fh").textContent = f.l + (an ? " · en annuel : " + eur(N($("#ab-an").value)) + ", soit 2 mois offerts" : "") + (tier && tier !== f.k ? " · pour " + c.effectif + " salariés, la formule conseillée est " + tier : "");
+    $("#ab-fh").textContent = f.l + (an ? " · payé en une fois : " + eur(N($("#ab-an").value)) + " par an" : "") + (tier && tier !== f.k ? " · pour " + c.effectif + " salariés, la formule conseillée est " + tier : "");
   };
   sync(false);
   $("#ab-f").addEventListener("change", () => sync(true));
   $("#ab-p").addEventListener("change", () => sync(false));
   $("#ab-m").addEventListener("input", () => {
-    if ($("#ab-p").value === "Annuel") $("#ab-an").value = Math.round(N($("#ab-m").value) * 10);
+    if ($("#ab-p").value === "Annuel") $("#ab-an").value = Math.round(N($("#ab-m").value) * 12);
     sync(false);
   });
   $("#ab-c").addEventListener("change", () => sync(false));
@@ -6091,7 +6092,7 @@ function oxRdvMode(o) {
   const tier = kind === "Professionnel" && c && oxTier(c.effectif);
   const props = [];
   if (tier) props.push(["Formule conseillée", tier + " · " + (OX_FORMULES.find((f) => f.k === tier) || {}).l]);
-  if (kind === "Professionnel" && !tier) props.push(["Offres entreprise", "Proximité 149 €, Essentiel 390 €, Privilège 890 €, Excellence dès 1 690 € par mois"]);
+  if (kind === "Professionnel" && !tier) props.push(["Offres entreprise", "Proximité 250 €, Essentiel 590 €, Privilège 1 290 €, Excellence dès 2 190 € par mois, engagement 12 mois"]);
   if (c) giftItems(c).filter((g) => g.kind !== "anniv" && g.days <= 90).forEach((g) => props.push(["À l'approche de", g.label + " : propose une expérience"]));
   const li = (a) => '<div class="ox-k"><span>' + esc(a[0]) + "</span><b>" + esc(a[1]) + "</b></div>";
   openSheet(head("Mode RDV") + '<p class="sub" style="margin:-6px 0 14px">' + esc(nom) + " · " + esc(kind) + (r && r.date ? " · " + fday(r.date) + (r.heure ? " à " + r.heure.replace(":", "h") : "") : "") + '</p><section class="panel ox-mode"><h2>Ce que tu sais déjà</h2>' + (known.length ? known.map(li).join("") : '<p class="hint">Premier rendez vous : tout est à découvrir. Laisse parler, et note ses mots.</p>') + '</section><section class="panel ox-mode"><h2>Questions à poser</h2>' + qs.concat(todo.map((x) => "Demander : " + x)).map((q, i) => '<label class="check"><input type="checkbox" data-q="' + i + '"> ' + esc(q) + "</label>").join("") + '</section><section class="panel ox-mode"><h2>À proposer</h2>' + props.map(li).join("") + (fs.length ? '<div class="ox-chips">' + fs.map((f) => '<span class="ox-chip">' + esc(f.nom) + " · " + esc(priceLabel(f)) + "</span>").join("") + "</div>" : "") + (!props.length && !fs.length ? '<p class="hint">Ajoute tes formules dans Tarifs pour avoir des suggestions ici.</p>' : "") + '</section><form id="f-mode" novalidate class="panel ox-mode"><h2>Ce que tu apprends</h2>' + (c ? '<div class="row2"><label>Budget<input id="md-bud" value="' + esc(c.budget) + '"></label><label>Allergies et régime<input id="md-all" value="' + esc(c.allergies) + '"></label></div><label>Ce qu\'il aime<input id="md-aime" value="' + esc(c.aime) + '"></label>' + (kind === "Professionnel" ? '<label>Nombre de salariés<input id="md-eff" type="number" min="0" inputmode="numeric" value="' + esc(c.effectif || "") + '"></label>' : "") + '<div class="row2"><label>Date clé<input id="md-dd" type="date"></label><label>Laquelle<input id="md-dl" placeholder="Anniversaire de mariage…"></label></div>' : "") + '<label>Notes du rendez vous<textarea id="md-n" placeholder="Ses mots, ses envies, la suite convenue…"></textarea></label><label>Prochaine étape<input id="md-next" placeholder="Envoyer un devis pour le séminaire de mars…"></label><div class="actions"><span style="display:flex;gap:8px;flex-wrap:wrap">' + (c ? '<button class="btn-s" type="button" id="md-dv">Créer un devis</button>' : "") + '</span><button class="primary" type="submit">Enregistrer le compte rendu</button></div></form>');
@@ -6653,7 +6654,37 @@ function renderToday(v) {
 }
 
 
-// ----- Tarifs : Expériences rangées par public (particuliers, entreprises, communes et clubs) -----
+// ----- La Carte : offres par public, descriptions, contenu et comparatif -----
+SUBL.tarifs = "La Carte";
+const LC_GROUPES = ["Particuliers", "Voyages", "Entreprises", "Communes", "Clubs", "Options"];
+const LC_INTRO = {
+  Particuliers: "Des expériences à vivre, à offrir ou à partager. Les prix sont mes honoraires : les prestations réservées pour vous sont réglées en plus.",
+  Voyages: "Des voyages préparés de A à Z. Mes honoraires seuls : le voyage est réglé directement aux prestataires.",
+  Entreprises: "Des abonnements pour prendre soin de vos équipes, avec un engagement de 12 mois. Sans engagement, comptez environ 15 % de plus. Les achats sont refacturés au prix coûtant.",
+  Communes: "La convention cadre est offerte, puis chaque mission est forfaitaire. Le pack annuel organise toute l'année en une fois.",
+  Clubs: "Des packs à l'année, payés chaque mois sur une saison. Une prestation en plus du pack est facturée à part.",
+  Options: "À ajouter à une formule."
+};
+const LC_FACT = ["Forfait", "Par mois", "Par an", "Par jour"];
+state.lcg = "";
+function lcGroupe(f) {
+  if (f.groupe && LC_GROUPES.includes(f.groupe)) return f.groupe;
+  if (f.univers === "Voyages") return "Voyages";
+  if (f.univers === "Options") return "Options";
+  if (f.sousPartie === "Professionnels") return "Entreprises";
+  if (f.sousPartie === "Communes et clubs") return "Communes";
+  return "Particuliers";
+}
+function priceLabel(f) {
+  if (f.offert) return "Offerte";
+  const n = N(f.prix);
+  if (!n) return "Sur devis";
+  return (f.des ? "dès " : "") + eur(n) + ({ "Par mois": " / mois", "Par an": " / an", "Par jour": " / jour" }[f.facturation] || "");
+}
+const lcSplit = (s) => {
+  const i = String(s).indexOf(" : ");
+  return i > 0 ? [s.slice(0, i).trim(), s.slice(i + 3).trim()] : [String(s).trim(), ""];
+};
 function renderTarifs(v) {
   const use = {}, ca = {};
   state.prestas.forEach((p) => {
@@ -6662,20 +6693,51 @@ function renderTarifs(v) {
       ca[p.formuleId] = (ca[p.formuleId] || 0) + N(p.montant);
     }
   });
-  const totalUse = Object.values(use).reduce((a, b) => a + b, 0);
   const ord = (a, b) => (a.ordre != null ? a.ordre : 99) - (b.ordre != null ? b.ordre : 99) || N(a.prix) - N(b.prix);
-  const cardF = (f) => '<button class="fcard ' + (f.actif === false ? "off" : "") + '" type="button" data-f="' + esc(f.id) + '"><div class="top2"><span class="nm">' + esc(f.nom) + '</span><span class="px">' + priceLabel(f) + "</span></div>" + (f.description ? '<span class="ds">' + esc(f.description) + "</span>" : "") + '<div class="ft"><span>' + esc(f.actif === false ? "Archivée" : f.univers === "Options" ? "Option" : f.facturation === "Par mois" ? "Abonnement" : "Formule") + '</span><span class="num">' + plural(use[f.id] || 0, "vente") + (totalUse ? " · " + pct((use[f.id] || 0) / totalUse) : "") + (ca[f.id] ? " · " + eur(ca[f.id]) : "") + "</span></div></button>";
-  const sect = (title, hint, list) => (list.length ? '<section class="group"><h2>' + title + (hint ? ' <span style="text-transform:none;letter-spacing:0;font-weight:400">· ' + hint + "</span>" : "") + '</h2><div class="fgrid">' + list.sort(ord).map(cardF).join("") + "</div></section>" : "");
-  const F = state.formules;
-  const exp = F.filter((f) => (f.univers || "Autre") === "Expériences");
-  const SP = [["Particuliers", "Only One Expériences · Particuliers", ""], ["Professionnels", "Only One Expériences · Entreprises", "en annuel, 2 mois offerts"], ["Communes et clubs", "Only One Expériences · Communes et clubs", "convention cadre offerte, missions sur devis"]];
-  let html = SP.map(([sp, t, h]) => sect(t, h, exp.filter((f) => (f.sousPartie || "Particuliers") === sp))).join("");
-  html += sect("Only One Expériences · Autres", "", exp.filter((f) => !SP.some((x) => x[0] === (f.sousPartie || "Particuliers"))));
-  const others = [...UNIVERS.filter((u) => u !== "Expériences"), ...new Set(F.map((f) => f.univers || "Autre").filter((u) => !UNIVERS.includes(u)))];
-  html += others.map((u) => sect(u === "Options" ? "Options et accompagnement" : "Only One " + esc(u), u === "Options" ? "à ajouter à une formule" : "", F.filter((f) => (f.univers || "Autre") === u))).join("");
-  v.innerHTML = '<div class="head"><div><h1>Tarifs</h1><p class="sub">Ton catalogue par public. Touche une formule pour la modifier ou l\'archiver.</p></div><button class="ghost" type="button" id="new-f">Nouvelle formule</button></div>' + (F.length ? html : '<div class="empty"><p class="q">Catalogue vide</p><p>Ajoute tes formules avec leur prix.</p></div>');
-  $("#new-f").addEventListener("click", () => formuleForm());
+  const act = state.formules.filter((f) => f.actif !== false), off = state.formules.filter((f) => f.actif === false);
+  const groups = LC_GROUPES.filter((g) => act.some((f) => lcGroupe(f) === g));
+  if (!groups.includes(state.lcg)) state.lcg = groups[0] || "Particuliers";
+  const g = state.lcg, list = act.filter((f) => lcGroupe(f) === g).sort(ord);
+  const tiers = list.filter((f) => (f.inclus || []).length >= 3);
+  const others = list.filter((f) => !tiers.includes(f));
+  const card = (f, big) => {
+    const inc = (f.inclus || []).map(lcSplit);
+    return '<button type="button" class="lc-card' + (f.badge ? " hot" : "") + (big ? "" : " sm") + '" data-f="' + esc(f.id) + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + '<span class="lc-nm">' + esc(f.nom) + '</span><span class="lc-px">' + priceLabel(f) + "</span>" + (N(f.prixSans) ? '<span class="lc-sans">' + eur(f.prixSans) + " sans engagement</span>" : "") + (f.note ? '<span class="lc-note">' + esc(f.note) + "</span>" : "") + (f.description ? '<span class="lc-ds">' + esc(f.description) + "</span>" : "") + (big && inc.length ? '<ul class="lc-inc">' + inc.map(([k, val]) => "<li><i>✓</i><span>" + esc(k) + (val ? " : <b>" + esc(val) + "</b>" : "") + "</span></li>").join("") + "</ul>" : "") + '<span class="lc-ft">' + plural(use[f.id] || 0, "vente") + (ca[f.id] ? " · " + eur(ca[f.id]) : "") + "</span></button>";
+  };
+  let comp = "";
+  if (tiers.length >= 2) {
+    const keys = [];
+    tiers.forEach((f) => (f.inclus || []).forEach((s) => {
+      const k = lcSplit(s)[0];
+      if (!keys.includes(k)) keys.push(k);
+    }));
+    const cell = (f, k) => {
+      const hit = (f.inclus || []).map(lcSplit).find((x) => x[0] === k);
+      return !hit ? '<td class="no">✕</td>' : hit[1] ? "<td>" + esc(hit[1]) + "</td>" : '<td class="ok">✓</td>';
+    };
+    comp = '<section class="sk-card lc-comp-w"><div class="hd"><h3>Comparatif</h3><span class="hint">' + plural(tiers.length, "formule") + '</span></div><div class="bd"><div class="lc-comp"><table><thead><tr><th></th>' + tiers.map((f) => '<th class="' + (f.badge ? "hot" : "") + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + "<b>" + esc(f.nom) + "</b><small>" + priceLabel(f) + "</small></th>").join("") + "</tr></thead><tbody>" + keys.map((k) => "<tr><th>" + esc(k) + "</th>" + tiers.map((f) => cell(f, k)).join("") + "</tr>").join("") + "</tbody></table></div></div></section>";
+  }
+  v.innerHTML = '<div class="head"><div><h1>La Carte</h1><p class="sub">Tes offres, leurs prix, ce qu\'elles contiennent et leur comparatif. Touche une offre pour la modifier.</p></div></div><div class="tools lc-tabs">' + groups.map((x) => '<button type="button" class="chip" aria-pressed="' + (x === g) + '" data-lcg="' + esc(x) + '">' + esc(x) + " · " + act.filter((f) => lcGroupe(f) === x).length + "</button>").join("") + "</div>" + (LC_INTRO[g] ? '<p class="lc-intro">' + esc(LC_INTRO[g]) + "</p>" : "") + (tiers.length ? '<div class="lc-grid">' + tiers.map((f) => card(f, true)).join("") + "</div>" : "") + comp + (others.length ? (tiers.length ? "<h2>" + (g === "Clubs" ? "En plus du pack" : g === "Entreprises" ? "Options et prestations ponctuelles" : "Autres prestations") + "</h2>" : "") + '<div class="lc-grid">' + others.map((f) => card(f, !tiers.length)).join("") + "</div>" : "") + (off.length ? '<details class="lc-off"><summary>Offres archivées · ' + off.length + '</summary><div class="lc-grid">' + off.map((f) => card(f, false)).join("") + "</div></details>" : "") + (!state.formules.length ? '<div class="empty"><p class="q">Aucune offre</p><p>Ajoute ta première offre avec le bouton ci dessus.</p></div>' : "");
+  v.querySelectorAll("[data-lcg]").forEach((b) => b.addEventListener("click", () => {
+    state.lcg = b.dataset.lcg;
+    render();
+  }));
   v.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => formuleForm(state.formules.find((f) => f.id === b.dataset.f))));
+}
+function formuleForm(f) {
+  f = f || {};
+  const g = lcGroupe(f);
+  openSheet(head(f.id ? f.nom : "Nouvelle offre") + '<form id="f-formule" novalidate><div class="row2"><label>Nom<input id="lf-nom" value="' + esc(f.nom) + '" autocomplete="off"></label><label>Public<select id="lf-g">' + opts(LC_GROUPES, g) + '</select></label></div><div class="row2"><label>Prix (€)<input id="lf-prix" type="number" min="0" step="1" inputmode="numeric" value="' + esc(f.prix != null ? f.prix : "") + '"></label><label>Facturation<select id="lf-fact">' + opts(LC_FACT, f.facturation || "Forfait") + '</select></label></div><div class="row2"><label>Prix sans engagement (€)<input id="lf-sans" type="number" min="0" step="1" inputmode="numeric" value="' + esc(N(f.prixSans) || "") + '" placeholder="Facultatif"></label><label>Badge<input id="lf-badge" value="' + esc(f.badge) + '" placeholder="Recommandé, Le plus simple…"></label></div><div class="checks"><label class="check"><input id="lf-des" type="checkbox" ' + (f.des ? "checked" : "") + '> Prix de départ (affiche « dès »)</label><label class="check"><input id="lf-off" type="checkbox" ' + (f.offert ? "checked" : "") + '> Offerte</label><label class="check"><input id="lf-act" type="checkbox" ' + (f.actif === false ? "" : "checked") + '> Active</label></div><label>Petite note sous le prix<input id="lf-note" value="' + esc(f.note) + '" placeholder="Engagement 12 mois, achats refacturés…"></label><label>Description<textarea id="lf-desc" placeholder="Ce que vit le client, en deux phrases">' + esc(f.description) + '</textarea></label><label>Ce qui est inclus<textarea id="lf-inc" style="min-height:150px" placeholder="Une ligne par élément.&#10;Pour une valeur dans le comparatif : Présence sur site : 1 par mois">' + esc((f.inclus || []).join("\n")) + '</textarea></label><p class="hint">Les offres d\'un même public qui ont au moins trois éléments inclus apparaissent dans le comparatif. Écris le même libellé d\'une offre à l\'autre pour qu\'ils se retrouvent sur la même ligne.</p><label>Ordre d\'affichage<input id="lf-ord" type="number" min="1" value="' + esc(f.ordre != null ? f.ordre : 99) + '"></label><div class="actions">' + (f.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div></form>');
+  $("#f-formule").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!formCheck($("#f-formule"), [need(!!$("#lf-nom").value.trim(), "#lf-nom", "le nom de l'offre")])) return;
+    const gg = $("#lf-g").value;
+    const [univers, sousPartie] = { Particuliers: ["Expériences", "Particuliers"], Voyages: ["Voyages", "Aucune"], Entreprises: ["Expériences", "Professionnels"], Communes: ["Expériences", "Communes et clubs"], Clubs: ["Expériences", "Communes et clubs"], Options: ["Options", "Aucune"] }[gg];
+    const data = { ...oxKeep(f), nom: $("#lf-nom").value.trim(), groupe: gg, univers, sousPartie, prix: N($("#lf-prix").value), facturation: $("#lf-fact").value, prixSans: N($("#lf-sans").value), badge: $("#lf-badge").value.trim(), des: $("#lf-des").checked, offert: $("#lf-off").checked, actif: $("#lf-act").checked, note: $("#lf-note").value.trim(), description: $("#lf-desc").value.trim(), inclus: $("#lf-inc").value.split("\n").map((x) => x.trim()).filter(Boolean), ordre: N($("#lf-ord").value) || 99 };
+    state.lcg = gg;
+    save("formules", f.id, data, f.id ? "Offre mise à jour" : "Offre ajoutée");
+  });
+  if (f.id) bindDelete("formules", f.id, "Offre");
 }
 
 
@@ -7576,6 +7638,41 @@ html.sk .ox-st{border-radius:10px;background:var(--surface)}
 html.sk main#view>.head h1{display:none}
 html.sk main#view>.head .sub{margin-top:0}
 @media(max-width:600px){html.sk #fs-btn{display:none!important}html.sk .sk-title{font-size:19px}html.sk .add{padding:9px 12px;font-size:13px}}
+.lc-tabs{margin-top:-6px}
+.lc-intro{margin:0;color:var(--muted);font-size:14px;max-width:760px}
+.lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
+.lc-card{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;box-shadow:var(--lift-s);color:var(--ink);min-width:0}
+.lc-card:hover{border-color:var(--gold)}
+.lc-card.hot{border:1.5px solid var(--sk-brass,#A97A2F);box-shadow:0 0 0 4px var(--sk-brass-soft,#F5EDDF),var(--lift-s)}
+.lc-badge{align-self:flex-start;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sk-brass,#A97A2F);background:var(--sk-brass-soft,#F5EDDF);border-radius:20px;padding:3px 9px}
+.lc-nm{font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.2}
+.lc-px{font-size:24px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.lc-sans{font-size:12.5px;color:var(--muted);margin-top:-4px}
+.lc-note{font-size:12px;color:var(--muted);font-style:italic}
+.lc-ds{font-size:14px;line-height:1.5;margin-top:4px}
+.lc-inc{list-style:none;margin:6px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:6px}
+.lc-inc li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:13.5px;line-height:1.4}
+.lc-inc i{font-style:normal;color:var(--good);font-weight:700}
+.lc-inc b{font-weight:600}
+.lc-ft{margin-top:auto;padding-top:8px;font-size:11.5px;color:var(--muted)}
+.lc-card.sm .lc-nm{font-size:18px}.lc-card.sm .lc-px{font-size:19px}
+.lc-comp{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.lc-comp table{border-collapse:collapse;width:100%;min-width:520px;font-size:13.5px}
+.lc-comp th,.lc-comp td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+.lc-comp tbody th{text-align:left;font-weight:500;color:var(--ink);position:sticky;left:0;background:var(--surface);min-width:150px}
+.lc-comp thead th{vertical-align:bottom;background:var(--surface2)}
+.lc-comp thead th b{display:block;font-family:var(--serif);font-size:16px;color:var(--ink)}
+.lc-comp thead th small{display:block;color:var(--gold);font-weight:700;font-size:12.5px}
+.lc-comp thead th .lc-badge{display:inline-block;margin-bottom:4px}
+.lc-comp thead th.hot{background:var(--sk-brass-soft,#F5EDDF)}
+.lc-comp td.ok{color:var(--good);font-weight:700;font-size:16px}
+.lc-comp td.no{color:var(--line);font-size:13px}
+.lc-comp tr:last-child th,.lc-comp tr:last-child td{border-bottom:0}
+.lc-comp th,.lc-comp td{white-space:normal;text-transform:none;letter-spacing:0}
+.lc-comp tbody th{width:34%;max-width:190px;font-size:13px;line-height:1.35}
+.lc-comp td{font-size:13px;line-height:1.35}
+@media(max-width:600px){.lc-comp table{min-width:0;table-layout:fixed}.lc-comp tbody th{width:30%;font-size:12px}.lc-comp th,.lc-comp td{padding:8px 5px}.lc-comp td{font-size:12px}.lc-comp thead th b{font-size:13px}.lc-comp thead th small{font-size:11px}.lc-comp thead th .lc-badge{font-size:9px;padding:2px 5px}}
+.lc-off summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:13px;margin-bottom:10px}
 .sk-card{container-type:inline-size}
 @container (max-width:560px){.sk-alert{grid-template-columns:4px minmax(0,1fr)}.sk-alert .bt{grid-column:2;justify-content:flex-start}}
 html.sk .top{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
