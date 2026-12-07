@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=0812-0015"></script>
+<script src="config.js?v=0812-0030"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0812-0015"</script><script src="shim.js?v=0812-0015"></script>
+<script>window.OO_VERSION="0812-0030"</script><script src="shim.js?v=0812-0030"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -5683,8 +5683,12 @@ const oxDemRow = (d) => '<div class="ox-dem" data-dk="' + esc(d.k || Math.random
 function apForm(a) {
   a = a || {};
   const dues = a.id ? oxApDues(a) : [];
-  openSheet(head(a.id ? a.nom || "Appli" : "Nouvelle appli") + '<form id="f-ap" novalidate><div class="row2"><label>Nom de l\'appli<input id="ap-n" value="' + esc(a.nom) + '" placeholder="Gestion de patrimoine"></label><label>Client<select id="ap-c"><option value="">Choisir un client</option>' + oxClientOpts(a.clientId) + '</select></label></div><label>Adresse de l\'appli<input id="ap-u" type="url" inputmode="url" value="' + esc(a.url) + '" placeholder="https://…"></label><div class="row2"><label>Statut<select id="ap-st">' + opts(OX_AP_ST, a.statut || "En création") + '</select></label><label>Livrée le<input id="ap-l" type="date" value="' + esc(a.livraison || "") + '"></label></div><fieldset><legend>Ce que tu factures</legend><div class="row2"><label>Frais de création (€)<input id="ap-fc" type="number" min="0" step="any" inputmode="decimal" value="' + esc(a.fraisCreation || "") + '"></label><label>Abonnement mensuel (€)<input id="ap-ab" type="number" min="0" step="any" inputmode="decimal" value="' + esc(a.abonnement || "") + '"></label></div><div class="row2"><label>Début de l\'abonnement<input id="ap-d" type="date" value="' + esc(a.debutAbo || "") + '"></label><label>Paiement<select id="ap-p">' + opts(["Mensuel", "Annuel"], a.paiement || "Mensuel") + "</select></label></div>" + (a.id && N(a.fraisCreation) ? (a.creationPayee ? '<p class="hint">Création encaissée.</p>' : '<div class="ox-line"><span>Création · ' + eur(a.fraisCreation) + '</span><button type="button" class="btn-s p" id="ap-crpay">Marquer payée</button></div>') : "") + dues.map((d) => '<div class="ox-line"><span>Abonnement ' + esc(oxMois(d)) + " · " + eur(oxApEch(a)) + '</span><button type="button" class="btn-s p" data-appay="' + d + '">Marquer payé</button></div>').join("") + '<p class="hint">Chaque encaissement crée une presta Payée avec son numéro de facture.</p></fieldset><fieldset><legend>Demandes d\'évolution</legend><div id="ap-dems" style="display:grid;gap:8px">' + (a.demandes || []).map(oxDemRow).join("") + '</div><button type="button" class="chip" id="ap-add-dem" style="justify-self:start">Ajouter une demande</button></fieldset><label>Notes<textarea id="ap-no" placeholder="Hébergement, accès, données du client, maintenance…">' + esc(a.notes) + '</textarea></label><div class="actions">' + (a.id ? '<button class="danger" type="button" id="ap-del">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div></form>');
+  openSheet(head(a.id ? a.nom || "Appli" : "Nouvelle appli") + '<form id="f-ap" novalidate><div class="row2"><label>Nom de l\'appli<input id="ap-n" value="' + esc(a.nom) + '" placeholder="Gestion de patrimoine"></label><label>Client<select id="ap-c"><option value="">Choisir un client</option>' + oxClientOpts(a.clientId) + '</select></label></div><label>Adresse de l\'appli<input id="ap-u" type="url" inputmode="url" value="' + esc(a.url) + '" placeholder="https://…"></label><div class="row2"><label>Statut<select id="ap-st">' + opts(OX_AP_ST, a.statut || "En création") + '</select></label><label>Livrée le<input id="ap-l" type="date" value="' + esc(a.livraison || "") + '"></label></div><fieldset><legend>Ce que tu factures</legend><div class="row2"><label>Frais de création (€)<input id="ap-fc" type="number" min="0" step="any" inputmode="decimal" value="' + esc(a.fraisCreation || (a.id ? "" : 1300)) + '"></label><label>Abonnement mensuel (€)<input id="ap-ab" type="number" min="0" step="any" inputmode="decimal" value="' + esc(a.abonnement || "") + '"></label></div><div class="tools" id="ap-forms">' + state.formules.filter((f) => f.actif !== false && lcGroupe(f) === "Applis" && f.facturation === "Par mois").sort((x, y) => N(x.prix) - N(y.prix)).map((f) => '<button type="button" class="chip" data-apfx="' + N(f.prix) + '" aria-pressed="' + (N(a.abonnement) === N(f.prix)) + '">' + esc(f.nom) + " · " + eur(f.prix) + "</button>").join("") + "</div>" + '<div class="row2"><label>Début de l\'abonnement<input id="ap-d" type="date" value="' + esc(a.debutAbo || "") + '"></label><label>Paiement<select id="ap-p">' + opts(["Mensuel", "Annuel"], a.paiement || "Mensuel") + "</select></label></div>" + (a.id && N(a.fraisCreation) ? (a.creationPayee ? '<p class="hint">Création encaissée.</p>' : '<div class="ox-line"><span>Création · ' + eur(a.fraisCreation) + '</span><button type="button" class="btn-s p" id="ap-crpay">Marquer payée</button></div>') : "") + dues.map((d) => '<div class="ox-line"><span>Abonnement ' + esc(oxMois(d)) + " · " + eur(oxApEch(a)) + '</span><button type="button" class="btn-s p" data-appay="' + d + '">Marquer payé</button></div>').join("") + '<p class="hint">Chaque encaissement crée une presta Payée avec son numéro de facture.</p></fieldset><fieldset><legend>Demandes d\'évolution</legend><div id="ap-dems" style="display:grid;gap:8px">' + (a.demandes || []).map(oxDemRow).join("") + '</div><button type="button" class="chip" id="ap-add-dem" style="justify-self:start">Ajouter une demande</button></fieldset><label>Notes<textarea id="ap-no" placeholder="Hébergement, accès, données du client, maintenance…">' + esc(a.notes) + '</textarea></label><div class="actions">' + (a.id ? '<button class="danger" type="button" id="ap-del">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div></form>');
   const box = $("#ap-dems");
+  document.querySelectorAll("[data-apfx]").forEach((b) => b.addEventListener("click", () => {
+    $("#ap-ab").value = b.dataset.apfx;
+    document.querySelectorAll("[data-apfx]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
   $("#ap-add-dem").addEventListener("click", () => {
     box.insertAdjacentHTML("beforeend", oxDemRow({}));
     box.lastElementChild.querySelector("[data-dt]").focus();
@@ -6678,20 +6682,22 @@ function renderToday(v) {
 
 // ----- La Carte : offres par public, descriptions, contenu et comparatif -----
 SUBL.tarifs = "La Carte";
-const LC_GROUPES = ["Particuliers", "Voyages", "Entreprises", "Communes", "Clubs", "Options"];
+const LC_GROUPES = ["Particuliers", "Voyages", "Entreprises", "Communes", "Clubs", "Applis", "Options"];
 const LC_INTRO = {
   Particuliers: "Des expériences à vivre, à offrir ou à partager. Les prix sont mes honoraires : les prestations réservées pour vous sont réglées en plus.",
   Voyages: "Des voyages préparés de A à Z. Mes honoraires seuls : le voyage est réglé directement aux prestataires.",
   Entreprises: "Des abonnements pour prendre soin de vos équipes, avec un engagement de 12 mois. Sans engagement, comptez environ 15 % de plus. Les achats sont refacturés au prix coûtant.",
   Communes: "La convention cadre est offerte, puis chaque mission est forfaitaire. Le pack annuel organise toute l'année en une fois.",
   Clubs: "Des packs à l'année, payés chaque mois sur une saison. Une prestation en plus du pack est facturée à part.",
+  Applis: "Votre appli sur mesure, créée en quelques semaines, puis suivie chaque mois. Pour comparer : une agence facture dès 20 000 € la création et 300 à 1 500 € par mois la maintenance.",
   Options: "À ajouter à une formule."
 };
-const LC_FACT = ["Forfait", "Par mois", "Par an", "Par jour"];
+const LC_FACT = ["Forfait", "Par mois", "Par an", "Par jour", "Par heure"];
 state.lcg = "";
 function lcGroupe(f) {
   if (f.groupe && LC_GROUPES.includes(f.groupe)) return f.groupe;
   if (f.univers === "Voyages") return "Voyages";
+  if (f.univers === "Applis") return "Applis";
   if (f.univers === "Options") return "Options";
   if (f.sousPartie === "Professionnels") return "Entreprises";
   if (f.sousPartie === "Communes et clubs") return "Communes";
@@ -6701,7 +6707,7 @@ function priceLabel(f) {
   if (f.offert) return "Offerte";
   const n = N(f.prix);
   if (!n) return "Sur devis";
-  return (f.des ? "dès " : "") + eur(n) + ({ "Par mois": " / mois", "Par an": " / an", "Par jour": " / jour" }[f.facturation] || "");
+  return (f.des ? "dès " : "") + eur(n) + ({ "Par mois": " / mois", "Par an": " / an", "Par jour": " / jour", "Par heure": " / heure" }[f.facturation] || "");
 }
 const lcSplit = (s) => {
   const i = String(s).indexOf(" : ");
@@ -6739,7 +6745,7 @@ function renderTarifs(v) {
     };
     comp = '<section class="sk-card lc-comp-w"><div class="hd"><h3>Comparatif</h3><span class="hint">' + plural(tiers.length, "formule") + '</span></div><div class="bd"><div class="lc-comp"><table><thead><tr><th></th>' + tiers.map((f) => '<th class="' + (f.badge ? "hot" : "") + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + "<b>" + esc(f.nom) + "</b><small>" + priceLabel(f) + "</small></th>").join("") + "</tr></thead><tbody>" + keys.map((k) => "<tr><th>" + esc(k) + "</th>" + tiers.map((f) => cell(f, k)).join("") + "</tr>").join("") + '</tbody><tfoot><tr><th></th>' + tiers.map((f) => '<td><button type="button" class="btn-s' + (f.badge ? " p" : "") + '" data-lcdv="' + esc(f.id) + '">Faire un devis</button></td>').join("") + "</tr></tfoot></table></div></div></section>";
   }
-  v.innerHTML = '<div class="head"><div><h1>La Carte</h1><p class="sub">Tes offres, leurs prix, ce qu\'elles contiennent et leur comparatif. Touche une offre pour la modifier.</p></div></div><div class="tools lc-tabs">' + groups.map((x) => '<button type="button" class="chip" aria-pressed="' + (x === g) + '" data-lcg="' + esc(x) + '">' + esc(x) + " · " + act.filter((f) => lcGroupe(f) === x).length + "</button>").join("") + "</div>" + (LC_INTRO[g] ? '<p class="lc-intro">' + esc(LC_INTRO[g]) + "</p>" : "") + (tiers.length ? '<div class="lc-grid">' + tiers.map((f) => card(f, true)).join("") + "</div>" : "") + comp + (others.length ? (tiers.length ? "<h2>" + (g === "Clubs" ? "En plus du pack" : g === "Entreprises" ? "Options et prestations ponctuelles" : "Autres prestations") + "</h2>" : "") + '<div class="lc-grid">' + others.map((f) => card(f, !tiers.length)).join("") + "</div>" : "") + (off.length ? '<details class="lc-off"><summary>Offres archivées · ' + off.length + '</summary><div class="lc-grid">' + off.map((f) => card(f, false)).join("") + "</div></details>" : "") + (!state.formules.length ? '<div class="empty"><p class="q">Aucune offre</p><p>Ajoute ta première offre avec le bouton ci dessus.</p></div>' : "");
+  v.innerHTML = '<div class="head"><div><h1>La Carte</h1><p class="sub">Tes offres, leurs prix, ce qu\'elles contiennent et leur comparatif. Touche une offre pour la modifier.</p></div></div><div class="tools lc-tabs">' + groups.map((x) => '<button type="button" class="chip" aria-pressed="' + (x === g) + '" data-lcg="' + esc(x) + '">' + esc(x) + " · " + act.filter((f) => lcGroupe(f) === x).length + "</button>").join("") + "</div>" + (LC_INTRO[g] ? '<p class="lc-intro">' + esc(LC_INTRO[g]) + "</p>" : "") + (tiers.length ? '<div class="lc-grid">' + tiers.map((f) => card(f, true)).join("") + "</div>" : "") + comp + (others.length ? (tiers.length ? "<h2>" + (g === "Clubs" ? "En plus du pack" : g === "Entreprises" ? "Options et prestations ponctuelles" : g === "Applis" ? "Création et heures en plus" : "Autres prestations") + "</h2>" : "") + '<div class="lc-grid">' + others.map((f) => card(f, !tiers.length)).join("") + "</div>" : "") + (off.length ? '<details class="lc-off"><summary>Offres archivées · ' + off.length + '</summary><div class="lc-grid">' + off.map((f) => card(f, false)).join("") + "</div></details>" : "") + (!state.formules.length ? '<div class="empty"><p class="q">Aucune offre</p><p>Ajoute ta première offre avec le bouton ci dessus.</p></div>' : "");
   v.querySelectorAll("[data-lcg]").forEach((b) => b.addEventListener("click", () => {
     state.lcg = b.dataset.lcg;
     render();
@@ -6758,7 +6764,7 @@ function formuleForm(f) {
     e.preventDefault();
     if (!formCheck($("#f-formule"), [need(!!$("#lf-nom").value.trim(), "#lf-nom", "le nom de l'offre")])) return;
     const gg = $("#lf-g").value;
-    const [univers, sousPartie] = { Particuliers: ["Expériences", "Particuliers"], Voyages: ["Voyages", "Aucune"], Entreprises: ["Expériences", "Professionnels"], Communes: ["Expériences", "Communes et clubs"], Clubs: ["Expériences", "Communes et clubs"], Options: ["Options", "Aucune"] }[gg];
+    const [univers, sousPartie] = { Particuliers: ["Expériences", "Particuliers"], Voyages: ["Voyages", "Aucune"], Entreprises: ["Expériences", "Professionnels"], Communes: ["Expériences", "Communes et clubs"], Clubs: ["Expériences", "Communes et clubs"], Applis: ["Applis", "Aucune"], Options: ["Options", "Aucune"] }[gg];
     const data = { ...oxKeep(f), nom: $("#lf-nom").value.trim(), groupe: gg, univers, sousPartie, prix: N($("#lf-prix").value), facturation: $("#lf-fact").value, prixSans: N($("#lf-sans").value), badge: $("#lf-badge").value.trim(), des: $("#lf-des").checked, offert: $("#lf-off").checked, actif: $("#lf-act").checked, note: $("#lf-note").value.trim(), description: $("#lf-desc").value.trim(), inclus: $("#lf-inc").value.split("\n").map((x) => x.trim()).filter(Boolean), ordre: N($("#lf-ord").value) || 99 };
     state.lcg = gg;
     save("formules", f.id, data, f.id ? "Offre mise à jour" : "Offre ajoutée");
@@ -6777,11 +6783,11 @@ function lineFrom(f, p) {
 }
 function dvExtra(l) {
   const inc = (l.inclus || []).filter(Boolean);
-  const unit = { "Par mois": "mois", "Par an": "an", "Par jour": "jour" }[l.facturation];
+  const unit = { "Par mois": "mois", "Par an": "an", "Par jour": "jour", "Par heure": "heure" }[l.facturation];
   let h = "";
   if (inc.length) h += '<ul class="dvd-inc">' + inc.map((s) => "<li><i>✓</i>" + esc(s) + "</li>").join("") + "</ul>";
   const lines = [];
-  if (unit) lines.push(eur(l.pu) + " par " + unit + (N(l.qte) > 1 ? " × " + String(N(l.qte)).replace(".", ",") + " " + (unit === "mois" ? "mois" : unit + "s") : ""));
+  if (unit) lines.push(eur(l.pu) + " par " + unit + (N(l.qte) > 1 ? " × " + String(N(l.qte)).replace(".", ",") + " " + (unit === "mois" ? "mois" : unit === "heure" ? "heures" : unit + "s") : ""));
   if (N(l.prixSans)) lines.push("Sans engagement : " + eur(l.prixSans) + (unit ? " par " + unit : ""));
   if (l.note) lines.push(l.note);
   if (lines.length) h += '<div class="dvd-ln">' + lines.map(esc).join(" · ") + "</div>";
