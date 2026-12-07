@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=0712-2320"></script>
+<script src="config.js?v=0712-2345"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0712-2320"</script><script src="shim.js?v=0712-2320"></script>
+<script>window.OO_VERSION="0712-2345"</script><script src="shim.js?v=0712-2345"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -625,7 +625,7 @@ window.addEventListener("hashchange", () => {
 });
 $("#add-btn").addEventListener("click", () => {
   if (!ready) return;
-  ({ prospection: () => rdvForm(), carnet: () => contactForm(), rdv: () => rdvForm(), devis: () => devisEditor(), clients: () => clientForm(), tarifs: () => formuleForm({ groupe: state.lcg }), agenda: () => tacheForm(), depenses: () => depenseForm(), arr: () => contratForm(), apporteurs: () => apportForm(), reels: () => reelForm(), cartes: () => carteForm(), abos: () => abForm(), applis: () => apForm(), prestataires: () => ppForm() }[state.view] || (() => prestaForm()))();
+  ({ prospection: () => rdvForm(), carnet: () => contactForm(), rdv: () => rdvForm(), devis: () => dvPicker(), clients: () => clientForm(), tarifs: () => formuleForm({ groupe: state.lcg }), agenda: () => tacheForm(), depenses: () => depenseForm(), arr: () => contratForm(), apporteurs: () => apportForm(), reels: () => reelForm(), cartes: () => carteForm(), abos: () => abForm(), applis: () => apForm(), prestataires: () => ppForm() }[state.view] || (() => prestaForm()))();
 });
 function render() {
   const v = $("#view");
@@ -1652,10 +1652,6 @@ function nextNumero() {
   const n = state.devis.filter((d) => (d.numero || "").startsWith("D " + y)).map((d) => Number((d.numero || "").split(" ")[2]) || 0);
   return "D " + y + " " + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, "0");
 }
-function lineFrom(f, p) {
-  if (f) return { formuleId: f.id, libelle: "Only One " + (f.univers || "") + " · " + f.nom, description: f.description || "", qte: 1, pu: p ? N(p.montant) : N(f.prix) };
-  return { formuleId: "", libelle: (p == null ? void 0 : p.formuleNom) || "", description: "", qte: 1, pu: p ? N(p.montant) : 0 };
-}
 function dvClient(d) {
   return d.clientId === "__new" ? d.nc || {} : state.clients.find((x) => x.id === d.clientId) || { nom: d.clientNom };
 }
@@ -1674,7 +1670,7 @@ function renderDevisList(v) {
     var _a, _b;
     return (a.univers || "").localeCompare(b.univers || "") || ((_a = a.ordre) != null ? _a : 99) - ((_b = b.ordre) != null ? _b : 99);
   });
-  v.innerHTML = '\n    <div class="head"><div><h1>Devis</h1><p class="sub">Tes informations sont déjà dessus. Tu ajoutes le client et les dates, c\'est prêt.</p></div></div>\n    <section class="kpis">\n      <div class="kpi lead"><div class="l">En attente</div><div class="v">'.concat(eur(env.reduce((s, d) => s + N(d.total), 0)), '</div><div class="s">').concat(plural(env.length, "devis"), " envoyé").concat(env.length > 1 ? "s" : "", '</div></div>\n      <div class="kpi"><div class="l">Acceptés</div><div class="v">').concat(eur(acc.reduce((s, d) => s + N(d.total), 0)), '</div><div class="s">').concat(plural(acc.length, "devis"), '</div></div>\n      <div class="kpi"><div class="l">Taux d\'acceptation</div><div class="v">').concat(isFinite(taux) ? pct(taux) : "Pas encore", '</div><div class="s">sur les devis tranchés</div></div>\n      <div class="kpi"><div class="l">En signature</div><div class="v">').concat(eur(sig.reduce((s, d) => s + N(d.total), 0)), '</div><div class="s">').concat(plural(sig.length, "devis"), " à faire signer").concat(sig.filter(sigLate).length ? " · " + sig.filter(sigLate).length + " à relancer" : "", '</div></div>\n    </section>\n    ' + oxPipeline() + '<section style="display:grid;gap:10px"><h2>Devis express</h2><p class="hint">Un modèle prêt pour chaque formule. Touche la formule, choisis le client et les dates.</p>\n      <div class="express">').concat(fs.map((f) => '<button class="xp" type="button" data-xp="'.concat(esc(f.id), '"><b>').concat(esc(f.nom), "</b><span>").concat(esc(f.univers || ""), " · ").concat(priceLabel(f), "</span></button>")).join(""), '\n      <button class="xp" type="button" data-xp=""><b>Sur mesure</b><span>Devis vierge, lignes libres</span></button></div></section>\n    <section style="display:grid;gap:10px"><h2>Tous les devis</h2>\n    ').concat(list.length ? '<div class="list">'.concat(list.map((d) => '<button class="item" type="button" data-dv="'.concat(esc(d.id), '"><span class="t">').concat(esc(d.numero), " · ").concat(esc(d.clientNom || "Client"), '</span><span class="a">').concat(eur(d.total), '</span><span class="m">').concat(d.signeLe ? "Signé le " + fdate(d.signeLe) + (d.signatureVia ? " via " + esc(d.signatureVia) : "") : d.statut === "En signature" && d.envoiSignLe ? "En signature depuis le " + fdate(d.envoiSignLe) + (d.signatureVia ? " · " + esc(d.signatureVia) : "") : fdate(d.dateDevis)).concat(d.debut ? " · presta le " + fdate(d.debut) : "", '</span><span class="b">').concat(dvExpired(d) ? '<span class="pill st-lost">Expiré</span>' : '<span class="pill '.concat(DV_CLASS[d.statut] || "", '">').concat(esc(d.statut), "</span>"), "</span></button>")).join(""), "</div>") : '<div class="empty"><p class="q">Aucun devis pour l\'instant</p><p>Commence par un devis express ci dessus. Il sera numéroté automatiquement et rejoindra ton suivi dès que tu le passes en Envoyé.</p></div>', "</section>");
+  v.innerHTML = '\n    <div class="head"><div><h1>Devis</h1><p class="sub">Tes informations sont déjà dessus. Tu ajoutes le client et les dates, c\'est prêt.</p></div></div>\n    <section class="kpis">\n      <div class="kpi lead"><div class="l">En attente</div><div class="v">'.concat(eur(env.reduce((s, d) => s + N(d.total), 0)), '</div><div class="s">').concat(plural(env.length, "devis"), " envoyé").concat(env.length > 1 ? "s" : "", '</div></div>\n      <div class="kpi"><div class="l">Acceptés</div><div class="v">').concat(eur(acc.reduce((s, d) => s + N(d.total), 0)), '</div><div class="s">').concat(plural(acc.length, "devis"), '</div></div>\n      <div class="kpi"><div class="l">Taux d\'acceptation</div><div class="v">').concat(isFinite(taux) ? pct(taux) : "Pas encore", '</div><div class="s">sur les devis tranchés</div></div>\n      <div class="kpi"><div class="l">En signature</div><div class="v">').concat(eur(sig.reduce((s, d) => s + N(d.total), 0)), '</div><div class="s">').concat(plural(sig.length, "devis"), " à faire signer").concat(sig.filter(sigLate).length ? " · " + sig.filter(sigLate).length + " à relancer" : "", '</div></div>\n    </section>\n    ' + oxPipeline() + '<button class="dict" type="button" data-dvnew><span class="di"><svg viewBox="0 0 24 24"><path d="M14 2.5H6.5A2 2 0 004.5 4.5v15a2 2 0 002 2h11a2 2 0 002-2V8z"/><path d="M14 2.5V8h5.5M12 11v6M9 14h6"/></svg></span><span><b>Nouveau devis</b><small>Choisis une offre de La Carte : son contenu se recopie dans le devis.</small></span></button>\n    <section style="display:grid;gap:10px"><h2>Tous les devis</h2>\n    ').concat(list.length ? '<div class="list">'.concat(list.map((d) => '<button class="item" type="button" data-dv="'.concat(esc(d.id), '"><span class="t">').concat(esc(d.numero), " · ").concat(esc(d.clientNom || "Client"), '</span><span class="a">').concat(eur(d.total), '</span><span class="m">').concat(d.signeLe ? "Signé le " + fdate(d.signeLe) + (d.signatureVia ? " via " + esc(d.signatureVia) : "") : d.statut === "En signature" && d.envoiSignLe ? "En signature depuis le " + fdate(d.envoiSignLe) + (d.signatureVia ? " · " + esc(d.signatureVia) : "") : fdate(d.dateDevis)).concat(d.debut ? " · presta le " + fdate(d.debut) : "", '</span><span class="b">').concat(dvExpired(d) ? '<span class="pill st-lost">Expiré</span>' : '<span class="pill '.concat(DV_CLASS[d.statut] || "", '">').concat(esc(d.statut), "</span>"), "</span></button>")).join(""), "</div>") : '<div class="empty"><p class="q">Aucun devis pour l\'instant</p><p>Commence par un devis express ci dessus. Il sera numéroté automatiquement et rejoindra ton suivi dès que tu le passes en Envoyé.</p></div>', "</section>");
   v.querySelectorAll("[data-xp]").forEach((b) => b.addEventListener("click", () => devisEditor(null, null, b.dataset.xp || null)));
   v.querySelectorAll("[data-dv]").forEach((b) => b.addEventListener("click", () => devisEditor(state.devis.find((x) => x.id === b.dataset.dv))));
   oxBindPipeline(v);
@@ -1694,12 +1690,16 @@ function devisEditor(src, fromP, fid, cid) {
   }
   if (fid) {
     d.lignes = [lineFrom(state.formules.find((x) => x.id === fid))];
+    if (!src && d.lignes[0].facturation === "Par mois") {
+      d.acompte = 0;
+      d.notes = d.notes || "Abonnement facturé chaque mois, sur la durée d'engagement indiquée. Le total correspond à l'engagement complet.";
+    }
   }
   if (cid) d.clientId = cid;
   if (!d.lignes.length) d.lignes = [lineFrom(null)];
   d.nc = d.nc || {};
   const cOpts = state.clients.slice().sort((a, b) => (a.nom || "").localeCompare(b.nom || "", "fr")).map((c) => '<option value="'.concat(esc(c.id), '" ').concat(c.id === d.clientId ? "selected" : "", ">").concat(esc(c.nom), "</option>")).join("");
-  openSheet("".concat(head(src ? "Devis " + d.numero : "Nouveau devis"), '\n  <div class="dv-edit">\n    <form id="f-devis" novalidate>\n      <div class="row2"><label>Numéro<input id="dv-num" value="').concat(esc(d.numero), '"></label><label>Statut<select id="dv-st">').concat(opts(DV_STATUTS, d.statut), '</select></label></div>\n      <label>Client<select id="dv-client"><option value="">Choisir un client</option><option value="__new" ').concat(d.clientId === "__new" ? "selected" : "", ">Nouveau client…</option>").concat(cOpts, '</select></label>\n      <p class="hint" id="dv-cinfo"></p>\n      <fieldset id="dv-nc" ').concat(d.clientId === "__new" ? "" : "hidden", '><legend>Nouveau client</legend>\n        <label>Nom<input id="nc-nom" value="').concat(esc(d.nc.nom), '" placeholder="Prénom Nom ou établissement"></label>\n        <label>Adresse<input id="nc-adr" value="').concat(esc(d.nc.adresse), '" placeholder="Rue, code postal, ville"></label>\n        <div class="row2"><label>Téléphone<input id="nc-tel" value="').concat(esc(d.nc.tel), '"></label><label>Email<input id="nc-mail" value="').concat(esc(d.nc.email), '"></label></div>\n        <p class="hint">Il sera ajouté à tes clients quand tu enregistres le devis.</p>\n      </fieldset>\n      <fieldset><legend>La prestation</legend>\n        <div class="row2"><label>Date de début<input id="dv-deb" type="date" value="').concat(esc(d.debut), '"></label><label>Date de fin<input id="dv-fin" type="date" value="').concat(esc(d.fin), '"></label></div>\n        <div class="row2"><label>Lieu<input id="dv-lieu" value="').concat(esc(d.lieu), '" placeholder="Strasbourg, Vosges…"></label><label>Personnes<input id="dv-pers" type="number" min="0" value="').concat(esc(d.personnes), '"></label></div>\n      </fieldset>\n      <fieldset><legend>Lignes du devis</legend><div id="dv-lines" style="display:grid;gap:8px"></div>\n        <button class="ghost" type="button" id="dv-add" style="justify-self:start">Ajouter une ligne</button></fieldset>\n      <div class="row2"><label>Date du devis<input id="dv-date" type="date" value="').concat(esc(d.dateDevis), '"></label><label>Validité (jours)<input id="dv-val" type="number" min="1" value="').concat(esc(d.validite), '"></label></div>\n      <div class="row2"><label>Remise (€)<input id="dv-rem" type="number" min="0" step="any" value="').concat(esc(d.remise || ""), '"></label><label>Acompte (%)<input id="dv-acp" type="number" min="0" max="100" value="').concat(esc(d.acompte), '"></label></div>\n      <div class="dv-totbar"><span>Total</span><span id="dv-tot"></span></div>\n      <label>Message sur le devis<textarea id="dv-notes" placeholder="Ce qui est inclus, le déroulé, une attention particulière…">').concat(esc(d.notes), '</textarea></label>\n      <label>Conditions<textarea id="dv-cond">').concat(esc(d.conditions), '</textarea></label>\n      <fieldset id="dv-signbox"><legend>Signature du client</legend>\n        <div class="row2"><label>Signature via<select id="dv-via"><option value="">Choisir</option>').concat(opts(SIGN_VIA, d.signatureVia), '</select></label><label>Envoyé en signature le<input id="dv-envsig" type="date" value="').concat(esc(d.envoiSignLe || ""), '"></label></div>\n        <div class="row2"><label>Signé le<input id="dv-signe" type="date" value="').concat(esc(d.signeLe || ""), '"></label><label>Lien du devis signé<input id="dv-lien" type="url" value="').concat(esc(d.lienSigne || ""), '" placeholder="Lien Youtrust, Drive…"></label></div>\n        <p class="hint" id="dv-signhint"></p>\n        <div class="dv-exp">').concat(d.lienSigne ? '<a class="ghost" href="'.concat(esc(d.lienSigne), '" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir le devis signé</a>') : "", '<a class="ghost" href="https://youtrust.com/fr-fr" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir Youtrust</a></div>\n      </fieldset>\n      <p class="hint">Envoyé ou En signature : le devis rejoint ton suivi avec une relance. Une date de signature le passe en Accepté et confirme la presta. Refusé la classe en perdue.</p>\n      <div class="actions">').concat(src ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>", '<button class="primary" type="submit">Enregistrer le devis</button></div>\n    </form>\n    <div class="dv-prev"><h2 style="margin:0">Aperçu</h2><div class="dv-scale" id="dv-scale"><div id="dv-doc"></div></div>\n      <div class="dv-exp"><button class="ghost" type="button" id="dv-full">Aperçu plein écran</button><button class="primary" type="button" id="dv-pdf">Télécharger en PDF</button><button class="ghost" type="button" id="dv-png">Télécharger en PNG</button></div></div>\n  </div>'));
+  openSheet("".concat(head(src ? "Devis " + d.numero : "Nouveau devis"), '\n  <div class="dv-edit">\n    <form id="f-devis" novalidate>\n      <div class="row2"><label>Numéro<input id="dv-num" value="').concat(esc(d.numero), '"></label><label>Statut<select id="dv-st">').concat(opts(DV_STATUTS, d.statut), '</select></label></div>\n      <label>Client<select id="dv-client"><option value="">Choisir un client</option><option value="__new" ').concat(d.clientId === "__new" ? "selected" : "", ">Nouveau client…</option>").concat(cOpts, '</select></label>\n      <p class="hint" id="dv-cinfo"></p>\n      <fieldset id="dv-nc" ').concat(d.clientId === "__new" ? "" : "hidden", '><legend>Nouveau client</legend>\n        <label>Nom<input id="nc-nom" value="').concat(esc(d.nc.nom), '" placeholder="Prénom Nom ou établissement"></label>\n        <label>Adresse<input id="nc-adr" value="').concat(esc(d.nc.adresse), '" placeholder="Rue, code postal, ville"></label>\n        <div class="row2"><label>Téléphone<input id="nc-tel" value="').concat(esc(d.nc.tel), '"></label><label>Email<input id="nc-mail" value="').concat(esc(d.nc.email), '"></label></div>\n        <p class="hint">Il sera ajouté à tes clients quand tu enregistres le devis.</p>\n      </fieldset>\n      <fieldset><legend>La prestation</legend>\n        <div class="row2"><label>Date de début<input id="dv-deb" type="date" value="').concat(esc(d.debut), '"></label><label>Date de fin<input id="dv-fin" type="date" value="').concat(esc(d.fin), '"></label></div>\n        <div class="row2"><label>Lieu<input id="dv-lieu" value="').concat(esc(d.lieu), '" placeholder="Strasbourg, Vosges…"></label><label>Personnes<input id="dv-pers" type="number" min="0" value="').concat(esc(d.personnes), '"></label></div>\n      </fieldset>\n      <fieldset><legend>Lignes du devis</legend><div id="dv-lines" style="display:grid;gap:8px"></div>\n        <button class="ghost" type="button" id="dv-add" style="justify-self:start">Ajouter une ligne</button></fieldset>\n      <div class="row2"><label>Date du devis<input id="dv-date" type="date" value="').concat(esc(d.dateDevis), '"></label><label>Validité (jours)<input id="dv-val" type="number" min="1" value="').concat(esc(d.validite), '"></label></div>\n      <div class="row2"><label>Remise (€)<input id="dv-rem" type="number" min="0" step="any" value="').concat(esc(d.remise || ""), '"></label><label>Acompte (%)<input id="dv-acp" type="number" min="0" max="100" value="').concat(esc(d.acompte), '"></label></div>\n      <div class="dv-totbar"><span>Total</span><span id="dv-tot"></span></div>\n      ' + dvCompField(d) + '<label>Message sur le devis<textarea id="dv-notes" placeholder="Ce qui est inclus, le déroulé, une attention particulière…">').concat(esc(d.notes), '</textarea></label>\n      <label>Conditions<textarea id="dv-cond">').concat(esc(d.conditions), '</textarea></label>\n      <fieldset id="dv-signbox"><legend>Signature du client</legend>\n        <div class="row2"><label>Signature via<select id="dv-via"><option value="">Choisir</option>').concat(opts(SIGN_VIA, d.signatureVia), '</select></label><label>Envoyé en signature le<input id="dv-envsig" type="date" value="').concat(esc(d.envoiSignLe || ""), '"></label></div>\n        <div class="row2"><label>Signé le<input id="dv-signe" type="date" value="').concat(esc(d.signeLe || ""), '"></label><label>Lien du devis signé<input id="dv-lien" type="url" value="').concat(esc(d.lienSigne || ""), '" placeholder="Lien Youtrust, Drive…"></label></div>\n        <p class="hint" id="dv-signhint"></p>\n        <div class="dv-exp">').concat(d.lienSigne ? '<a class="ghost" href="'.concat(esc(d.lienSigne), '" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir le devis signé</a>') : "", '<a class="ghost" href="https://youtrust.com/fr-fr" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir Youtrust</a></div>\n      </fieldset>\n      <p class="hint">Envoyé ou En signature : le devis rejoint ton suivi avec une relance. Une date de signature le passe en Accepté et confirme la presta. Refusé la classe en perdue.</p>\n      <div class="actions">').concat(src ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>", '<button class="primary" type="submit">Enregistrer le devis</button></div>\n    </form>\n    <div class="dv-prev"><h2 style="margin:0">Aperçu</h2><div class="dv-scale" id="dv-scale"><div id="dv-doc"></div></div>\n      <div class="dv-exp"><button class="ghost" type="button" id="dv-full">Aperçu plein écran</button><button class="primary" type="button" id="dv-pdf">Télécharger en PDF</button><button class="ghost" type="button" id="dv-png">Télécharger en PNG</button></div></div>\n  </div>'));
   $("#sheet-body").classList.add("wide");
   const fOpts = (sel) => '<option value="">Ligne libre</option>' + [...UNIVERS, ...new Set(state.formules.map((f) => f.univers).filter((u) => !UNIVERS.includes(u)))].map((u) => {
     const fs = state.formules.filter((f) => f.univers === u && (f.actif !== false || f.id === sel)).sort((a, b) => {
@@ -1709,7 +1709,7 @@ function devisEditor(src, fromP, fid, cid) {
     return fs.length ? '<optgroup label="'.concat(esc(u), '">').concat(fs.map((f) => '<option value="'.concat(esc(f.id), '" ').concat(f.id === sel ? "selected" : "", ">").concat(esc(f.nom), "</option>")).join(""), "</optgroup>") : "";
   }).join("");
   const drawLines = () => {
-    $("#dv-lines").innerHTML = d.lignes.map((l, i) => '<div class="dv-line" data-i="'.concat(i, '">\n    <div class="row3"><label>Formule<select class="l-f" id="lf-').concat(i, '">').concat(fOpts(l.formuleId), '</select></label><label>Qté<input class="l-q" id="lq-').concat(i, '" type="number" min="0" step="any" value="').concat(esc(l.qte), '"></label><label>Prix unit. (€)<input class="l-p" id="lp-').concat(i, '" type="number" min="0" step="any" value="').concat(esc(l.pu), '"></label>').concat(d.lignes.length > 1 ? '<button class="l-x" type="button" data-x="'.concat(i, '">Retirer</button>') : "", '</div>\n    <label>Désignation<input class="l-l" id="ll-').concat(i, '" value="').concat(esc(l.libelle), '" placeholder="Ce que le client va lire"></label>\n    <label>Détail<textarea class="l-d" id="ld-').concat(i, '" placeholder="Ce qui est compris (facultatif)" style="min-height:56px">').concat(esc(l.description), "</textarea></label></div>")).join("");
+    $("#dv-lines").innerHTML = d.lignes.map((l, i) => '<div class="dv-line" data-i="'.concat(i, '">\n    <div class="row3"><label>Formule<select class="l-f" id="lf-').concat(i, '">').concat(fOpts(l.formuleId), '</select></label><label>Qté<input class="l-q" id="lq-').concat(i, '" type="number" min="0" step="any" value="').concat(esc(l.qte), '"></label><label>Prix unit. (€)<input class="l-p" id="lp-').concat(i, '" type="number" min="0" step="any" value="').concat(esc(l.pu), '"></label>').concat(d.lignes.length > 1 ? '<button class="l-x" type="button" data-x="'.concat(i, '">Retirer</button>') : "", '</div>\n    <label>Désignation<input class="l-l" id="ll-').concat(i, '" value="').concat(esc(l.libelle), '" placeholder="Ce que le client va lire"></label>\n    <label>Détail<textarea class="l-d" id="ld-').concat(i, '" placeholder="Ce qui est compris (facultatif)" style="min-height:56px">').concat(esc(l.description), "</textarea></label>", dvLineFields(l, i), "</div>")).join("");
   };
   const read = () => {
     d.numero = $("#dv-num").value.trim();
@@ -1725,12 +1725,13 @@ function devisEditor(src, fromP, fid, cid) {
     d.remise = N($("#dv-rem").value);
     d.acompte = N($("#dv-acp").value);
     d.notes = $("#dv-notes").value.trim();
+    if ($("#dv-comp")) d.comparatif = $("#dv-comp").checked;
     d.conditions = $("#dv-cond").value.trim();
     d.signatureVia = $("#dv-via").value;
     d.envoiSignLe = $("#dv-envsig").value;
     d.signeLe = $("#dv-signe").value;
     d.lienSigne = $("#dv-lien").value.trim();
-    d.lignes = [...document.querySelectorAll(".dv-line")].map((el) => ({ formuleId: el.querySelector(".l-f").value, qte: N(el.querySelector(".l-q").value), pu: N(el.querySelector(".l-p").value), libelle: el.querySelector(".l-l").value.trim(), description: el.querySelector(".l-d").value.trim() }));
+    d.lignes = [...document.querySelectorAll(".dv-line")].map((el) => ({ formuleId: el.querySelector(".l-f").value, qte: N(el.querySelector(".l-q").value), pu: N(el.querySelector(".l-p").value), libelle: el.querySelector(".l-l").value.trim(), description: el.querySelector(".l-d").value.trim(), ...dvLineRead(el) }));
   };
   const refresh = () => {
     read();
@@ -1763,6 +1764,7 @@ function devisEditor(src, fromP, fid, cid) {
         box.querySelector(".l-l").value = l.libelle;
         box.querySelector(".l-d").value = l.description;
         box.querySelector(".l-p").value = l.pu;
+        dvLineFill(box, l);
       }
     }
     refresh();
@@ -1800,7 +1802,7 @@ function devisEditor(src, fromP, fid, cid) {
   });
   $("#dv-full").addEventListener("click", () => {
     read();
-    ooPreview([devisDoc(d)], "Devis " + (d.numero || ""), () => exportDevis(d, "pdf"));
+    ooPreview(dvPages(d), "Devis " + (d.numero || ""), () => exportDevis(d, "pdf"));
   });
   $("#dv-scale").addEventListener("click", () => $("#dv-full").click());
   $("#dv-pdf").addEventListener("click", () => {
@@ -1880,6 +1882,7 @@ async function saveDevis(d) {
       signeLe: d.signeLe || "",
       lienSigne: d.lienSigne || "",
       relanceLe: (state.devis.find((x) => x.id === d.id) || {}).relanceLe || "",
+      comparatif: !!d.comparatif,
       total: tot,
       prestaId
     };
@@ -1894,7 +1897,7 @@ async function saveDevis(d) {
     toast(errMsg(e));
   }
 }
-function devisDoc(d) {
+function devisDocP1(d) {
   const r = R(), c = dvClient(d), { st, tot, acp } = dvTotal(d);
   const valid = addDays(d.dateDevis || iso(), N(d.validite) || 30);
   const pro = c.type === "Professionnel" || c.type === "Commune ou club";
@@ -1905,7 +1908,7 @@ function devisDoc(d) {
   const periode = d.debut ? d.fin && d.fin !== d.debut ? "Du ".concat(fdate(d.debut), " au ").concat(fdate(d.fin)) : "Le ".concat(fdate(d.debut)) : "À définir ensemble";
   const br = (s) => esc(s).replace(/\n/g, "<br>");
   const lignes = (d.lignes || []).filter((l) => l.libelle || N(l.pu));
-  return '<div class="dvd">\n    <div class="dvd-top"><div><div class="dvd-brand">'.concat(esc((r.entreprise || "Only One").toUpperCase()), '</div><div class="dvd-tag">Vivez. Je m\'occupe du reste.</div></div>\n      <div class="dvd-title"><div class="dvd-h">Devis</div><div>N° ').concat(esc(d.numero), "</div><div>Établi le ").concat(fdate(d.dateDevis || iso()), "</div><div>Valable jusqu'au ").concat(fdate(valid), '</div></div></div>\n    <div class="dvd-parties">\n      <div><div class="dvd-lab">Prestataire</div><b>').concat(esc(r.entreprise), "</b><br>").concat(esc(r.dirigeant), " EI<br>").concat(r.adresse ? esc(r.adresse) + "<br>" : "").concat(esc(r.ville), "<br>SIRET ").concat(esc(r.siret), "<br>").concat(esc(r.tel), "<br>").concat(esc(r.email)).concat(r.site ? "<br>" + esc(r.site) : "", '</div>\n      <div class="dvd-client"><div class="dvd-lab">Client</div><b>').concat(esc(c.nom || "Nom du client"), "</b>").concat(c.adresse ? "<br>" + esc(c.adresse) : c.ville ? "<br>" + esc(c.ville) : "").concat(c.tel ? "<br>" + esc(c.tel) : "").concat(c.email ? "<br>" + esc(c.email) : "", '</div>\n    </div>\n    <div class="dvd-info"><div><span>Date</span>').concat(periode, "</div>").concat(d.lieu ? "<div><span>Lieu</span>".concat(esc(d.lieu), "</div>") : "").concat(N(d.personnes) ? "<div><span>Personnes</span>".concat(N(d.personnes), "</div>") : "", '</div>\n    <table class="dvd-t"><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>\n      ').concat(lignes.length ? lignes.map((l) => "<tr><td><b>".concat(esc(l.libelle || "Prestation"), "</b>").concat(l.description ? '<div class="dvd-desc">'.concat(br(l.description), "</div>") : "", "</td><td>").concat(String(N(l.qte)).replace(".", ","), "</td><td>").concat(eur2(l.pu), "</td><td>").concat(eur2(N(l.qte) * N(l.pu)), "</td></tr>")).join("") : '<tr><td colspan="4" style="color:#77706F">Ajoute une ligne pour voir le détail</td></tr>', '\n    </tbody></table>\n    <div class="dvd-sum">\n      ').concat(N(d.remise) ? "<div><span>Sous total</span><span>".concat(eur2(st), "</span></div><div><span>Remise</span><span>").concat(eur2(d.remise), "</span></div>") : "", '\n      <div class="dvd-tot"><span>Total net</span><span>').concat(eur2(tot), '</span></div>\n      <div class="dvd-tva"><span>TVA non applicable, art. 293 B du CGI</span></div>\n      ').concat(N(d.acompte) && tot ? "<div><span>Acompte à la signature (".concat(N(d.acompte), " %)</span><span>").concat(eur2(acp), "</span></div><div><span>Solde</span><span>").concat(eur2(tot - acp), "</span></div>") : "", "\n    </div>\n    ").concat(hasVoy ? '<p class="dvd-note">Les montants correspondent aux honoraires de conciergerie. Transport, hébergement et activités sont réglés directement par le client auprès des prestataires.</p>' : "", "\n    ").concat(d.notes ? '<p class="dvd-note">'.concat(br(d.notes), "</p>") : "", '\n    <div class="dvd-cond"><div class="dvd-lab">Conditions</div>').concat(br(d.conditions || r.conditions)).concat(pro ? "<br>En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal et indemnité forfaitaire de 40 € pour frais de recouvrement." : "", '</div>\n    <div class="dvd-sign"><div><div class="dvd-lab">Le prestataire</div>').concat(esc(r.dirigeant), ", ").concat(esc(r.entreprise), '</div><div><div class="dvd-lab">Bon pour accord</div>Date et signature du client, précédées de la mention « Bon pour accord »<div class="dvd-box"></div></div></div>\n    <div class="dvd-foot">').concat(esc(r.entreprise), " · ").concat(esc(r.dirigeant), " EI · SIRET ").concat(esc(r.siret)).concat(r.site ? " · " + esc(r.site) : "", "</div>\n  </div>");
+  return '<div class="dvd">\n    <div class="dvd-top"><div><div class="dvd-brand">'.concat(esc((r.entreprise || "Only One").toUpperCase()), '</div><div class="dvd-tag">Vivez. Je m\'occupe du reste.</div></div>\n      <div class="dvd-title"><div class="dvd-h">Devis</div><div>N° ').concat(esc(d.numero), "</div><div>Établi le ").concat(fdate(d.dateDevis || iso()), "</div><div>Valable jusqu'au ").concat(fdate(valid), '</div></div></div>\n    <div class="dvd-parties">\n      <div><div class="dvd-lab">Prestataire</div><b>').concat(esc(r.entreprise), "</b><br>").concat(esc(r.dirigeant), " EI<br>").concat(r.adresse ? esc(r.adresse) + "<br>" : "").concat(esc(r.ville), "<br>SIRET ").concat(esc(r.siret), "<br>").concat(esc(r.tel), "<br>").concat(esc(r.email)).concat(r.site ? "<br>" + esc(r.site) : "", '</div>\n      <div class="dvd-client"><div class="dvd-lab">Client</div><b>').concat(esc(c.nom || "Nom du client"), "</b>").concat(c.adresse ? "<br>" + esc(c.adresse) : c.ville ? "<br>" + esc(c.ville) : "").concat(c.tel ? "<br>" + esc(c.tel) : "").concat(c.email ? "<br>" + esc(c.email) : "", '</div>\n    </div>\n    <div class="dvd-info"><div><span>Date</span>').concat(periode, "</div>").concat(d.lieu ? "<div><span>Lieu</span>".concat(esc(d.lieu), "</div>") : "").concat(N(d.personnes) ? "<div><span>Personnes</span>".concat(N(d.personnes), "</div>") : "", '</div>\n    <table class="dvd-t"><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>\n      ').concat(lignes.length ? lignes.map((l) => "<tr><td><b>".concat(esc(l.libelle || "Prestation"), "</b>").concat(l.description ? '<div class="dvd-desc">'.concat(br(l.description), "</div>") : "", dvExtra(l), "</td><td>").concat(String(N(l.qte)).replace(".", ","), "</td><td>").concat(eur2(l.pu), "</td><td>").concat(eur2(N(l.qte) * N(l.pu)), "</td></tr>")).join("") : '<tr><td colspan="4" style="color:#77706F">Ajoute une ligne pour voir le détail</td></tr>', '\n    </tbody></table>\n    <div class="dvd-sum">\n      ').concat(N(d.remise) ? "<div><span>Sous total</span><span>".concat(eur2(st), "</span></div><div><span>Remise</span><span>").concat(eur2(d.remise), "</span></div>") : "", '\n      <div class="dvd-tot"><span>Total net</span><span>').concat(eur2(tot), '</span></div>\n      <div class="dvd-tva"><span>TVA non applicable, art. 293 B du CGI</span></div>\n      ').concat(N(d.acompte) && tot ? "<div><span>Acompte à la signature (".concat(N(d.acompte), " %)</span><span>").concat(eur2(acp), "</span></div><div><span>Solde</span><span>").concat(eur2(tot - acp), "</span></div>") : "", "\n    </div>\n    ").concat(hasVoy ? '<p class="dvd-note">Les montants correspondent aux honoraires de conciergerie. Transport, hébergement et activités sont réglés directement par le client auprès des prestataires.</p>' : "", "\n    ").concat(d.notes ? '<p class="dvd-note">'.concat(br(d.notes), "</p>") : "", '\n    <div class="dvd-cond"><div class="dvd-lab">Conditions</div>').concat(br(d.conditions || r.conditions)).concat(pro ? "<br>En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal et indemnité forfaitaire de 40 € pour frais de recouvrement." : "", '</div>\n    <div class="dvd-sign"><div><div class="dvd-lab">Le prestataire</div>').concat(esc(r.dirigeant), ", ").concat(esc(r.entreprise), '</div><div><div class="dvd-lab">Bon pour accord</div>Date et signature du client, précédées de la mention « Bon pour accord »<div class="dvd-box"></div></div></div>\n    <div class="dvd-foot">').concat(esc(r.entreprise), " · ").concat(esc(r.dirigeant), " EI · SIRET ").concat(esc(r.siret)).concat(r.site ? " · " + esc(r.site) : "", "</div>\n  </div>");
 }
 function loadScript(src) {
   return new Promise((ok, ko) => {
@@ -1964,6 +1967,7 @@ async function exportDevis(d, fmt) {
   host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px";
   host.innerHTML = devisDoc(d);
   document.body.appendChild(host);
+  dvPadPages(host);
   try {
     try {
       await document.fonts.ready;
@@ -6037,6 +6041,7 @@ function oxPipeline() {
   return '<section class="ox-pipe-w"><h2>Pipeline · taux de signature du mois : ' + taux + '</h2><div class="ox-pipe">' + grp.map(([s, n, sum], i) => '<div class="ox-st ' + (i >= 4 ? (i === 4 ? "ox-ok" : "ox-ko") : "") + '"><span class="l">' + esc(s) + (i >= 4 ? " ce mois" : "") + '</span><b>' + n + "</b><small>" + eur(sum) + "</small></div>").join("") + "</div>" + (rel.length ? '<div class="list" style="margin-top:10px">' + rel.map((d) => '<div class="item ox-rel"><span class="t">Relancer ' + esc(d.clientNom || "le client") + '</span><span class="a">' + eur(d.total) + '</span><span class="m">Devis ' + esc(d.numero) + " · " + (d.relanceLe ? "relancé le " + fdate(d.relanceLe) : "envoyé le " + fdate(d.dateDevis)) + '</span><span class="b"><button type="button" class="btn-s p" data-oxrel="' + esc(d.id) + '">Relancer</button></span></div>').join("") + "</div>" : "") + "</section>";
 }
 function oxBindPipeline(v) {
+  v.querySelectorAll("[data-dvnew]").forEach((b) => b.addEventListener("click", () => dvPicker()));
   v.querySelectorAll("[data-oxrel]").forEach((b) => b.addEventListener("click", () => oxRelanceDevis(state.devis.find((x) => x.id === b.dataset.oxrel))));
 }
 function oxRelanceDevis(d) {
@@ -6309,7 +6314,7 @@ function rfOpen(cls, html) {
 const RF_PLUS = [
   ["Note vocale", '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>', () => noteSheet()],
   ["Presta", '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>', () => prestaForm()],
-  ["Devis", '<path d="M14 2.5H6.5A2 2 0 004.5 4.5v15a2 2 0 002 2h11a2 2 0 002-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4.5"/>', () => devisEditor()],
+  ["Devis", '<path d="M14 2.5H6.5A2 2 0 004.5 4.5v15a2 2 0 002 2h11a2 2 0 002-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h4.5"/>', () => dvPicker()],
   ["Rendez vous", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', () => rdvForm()],
   ["Client", RF_IC.clients, () => clientForm()],
   ["Tâche", '<path d="M4 12.5l4.5 4.5L20 6"/>', () => tacheForm()],
@@ -6702,7 +6707,7 @@ function renderTarifs(v) {
   const others = list.filter((f) => !tiers.includes(f));
   const card = (f, big) => {
     const inc = (f.inclus || []).map(lcSplit);
-    return '<button type="button" class="lc-card' + (f.badge ? " hot" : "") + (big ? "" : " sm") + '" data-f="' + esc(f.id) + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + '<span class="lc-nm">' + esc(f.nom) + '</span><span class="lc-px">' + priceLabel(f) + "</span>" + (N(f.prixSans) ? '<span class="lc-sans">' + eur(f.prixSans) + " sans engagement</span>" : "") + (f.note ? '<span class="lc-note">' + esc(f.note) + "</span>" : "") + (f.description ? '<span class="lc-ds">' + esc(f.description) + "</span>" : "") + (big && inc.length ? '<ul class="lc-inc">' + inc.map(([k, val]) => "<li><i>✓</i><span>" + esc(k) + (val ? " : <b>" + esc(val) + "</b>" : "") + "</span></li>").join("") + "</ul>" : "") + '<span class="lc-ft">' + plural(use[f.id] || 0, "vente") + (ca[f.id] ? " · " + eur(ca[f.id]) : "") + "</span></button>";
+    return '<div role="button" tabindex="0" class="lc-card' + (f.badge ? " hot" : "") + (big ? "" : " sm") + '" data-f="' + esc(f.id) + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + '<span class="lc-nm">' + esc(f.nom) + '</span><span class="lc-px">' + priceLabel(f) + "</span>" + (N(f.prixSans) ? '<span class="lc-sans">' + eur(f.prixSans) + " sans engagement</span>" : "") + (f.note ? '<span class="lc-note">' + esc(f.note) + "</span>" : "") + (f.description ? '<span class="lc-ds">' + esc(f.description) + "</span>" : "") + (big && inc.length ? '<ul class="lc-inc">' + inc.map(([k, val]) => "<li><i>✓</i><span>" + esc(k) + (val ? " : <b>" + esc(val) + "</b>" : "") + "</span></li>").join("") + "</ul>" : "") + '<span class="lc-ft"><span>' + plural(use[f.id] || 0, "vente") + (ca[f.id] ? " · " + eur(ca[f.id]) : "") + '</span>' + (f.actif === false ? "" : '<button type="button" class="btn-s p" data-lcdv="' + esc(f.id) + '">Faire un devis</button>') + "</span></div>";
   };
   let comp = "";
   if (tiers.length >= 2) {
@@ -6715,12 +6720,16 @@ function renderTarifs(v) {
       const hit = (f.inclus || []).map(lcSplit).find((x) => x[0] === k);
       return !hit ? '<td class="no">✕</td>' : hit[1] ? "<td>" + esc(hit[1]) + "</td>" : '<td class="ok">✓</td>';
     };
-    comp = '<section class="sk-card lc-comp-w"><div class="hd"><h3>Comparatif</h3><span class="hint">' + plural(tiers.length, "formule") + '</span></div><div class="bd"><div class="lc-comp"><table><thead><tr><th></th>' + tiers.map((f) => '<th class="' + (f.badge ? "hot" : "") + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + "<b>" + esc(f.nom) + "</b><small>" + priceLabel(f) + "</small></th>").join("") + "</tr></thead><tbody>" + keys.map((k) => "<tr><th>" + esc(k) + "</th>" + tiers.map((f) => cell(f, k)).join("") + "</tr>").join("") + "</tbody></table></div></div></section>";
+    comp = '<section class="sk-card lc-comp-w"><div class="hd"><h3>Comparatif</h3><span class="hint">' + plural(tiers.length, "formule") + '</span></div><div class="bd"><div class="lc-comp"><table><thead><tr><th></th>' + tiers.map((f) => '<th class="' + (f.badge ? "hot" : "") + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + "<b>" + esc(f.nom) + "</b><small>" + priceLabel(f) + "</small></th>").join("") + "</tr></thead><tbody>" + keys.map((k) => "<tr><th>" + esc(k) + "</th>" + tiers.map((f) => cell(f, k)).join("") + "</tr>").join("") + '</tbody><tfoot><tr><th></th>' + tiers.map((f) => '<td><button type="button" class="btn-s' + (f.badge ? " p" : "") + '" data-lcdv="' + esc(f.id) + '">Faire un devis</button></td>').join("") + "</tr></tfoot></table></div></div></section>";
   }
   v.innerHTML = '<div class="head"><div><h1>La Carte</h1><p class="sub">Tes offres, leurs prix, ce qu\'elles contiennent et leur comparatif. Touche une offre pour la modifier.</p></div></div><div class="tools lc-tabs">' + groups.map((x) => '<button type="button" class="chip" aria-pressed="' + (x === g) + '" data-lcg="' + esc(x) + '">' + esc(x) + " · " + act.filter((f) => lcGroupe(f) === x).length + "</button>").join("") + "</div>" + (LC_INTRO[g] ? '<p class="lc-intro">' + esc(LC_INTRO[g]) + "</p>" : "") + (tiers.length ? '<div class="lc-grid">' + tiers.map((f) => card(f, true)).join("") + "</div>" : "") + comp + (others.length ? (tiers.length ? "<h2>" + (g === "Clubs" ? "En plus du pack" : g === "Entreprises" ? "Options et prestations ponctuelles" : "Autres prestations") + "</h2>" : "") + '<div class="lc-grid">' + others.map((f) => card(f, !tiers.length)).join("") + "</div>" : "") + (off.length ? '<details class="lc-off"><summary>Offres archivées · ' + off.length + '</summary><div class="lc-grid">' + off.map((f) => card(f, false)).join("") + "</div></details>" : "") + (!state.formules.length ? '<div class="empty"><p class="q">Aucune offre</p><p>Ajoute ta première offre avec le bouton ci dessus.</p></div>' : "");
   v.querySelectorAll("[data-lcg]").forEach((b) => b.addEventListener("click", () => {
     state.lcg = b.dataset.lcg;
     render();
+  }));
+  v.querySelectorAll("[data-lcdv]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    devisEditor(null, null, b.dataset.lcdv);
   }));
   v.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => formuleForm(state.formules.find((f) => f.id === b.dataset.f))));
 }
@@ -6738,6 +6747,110 @@ function formuleForm(f) {
     save("formules", f.id, data, f.id ? "Offre mise à jour" : "Offre ajoutée");
   });
   if (f.id) bindDelete("formules", f.id, "Offre");
+}
+
+
+// ----- Devis reliés à La Carte : contenu détaillé, note et comparatif en page 2 -----
+function lineFrom(f, p) {
+  if (f) {
+    const mois = f.facturation === "Par mois";
+    return { formuleId: f.id, libelle: "Only One " + (f.groupe && f.groupe !== "Options" ? f.groupe : f.univers || "") + " · " + f.nom + (mois ? " · abonnement" : ""), description: f.description || "", inclus: (f.inclus || []).slice(), note: f.note || "", prixSans: N(f.prixSans), facturation: f.facturation || "", qte: p ? 1 : mois ? 12 : 1, pu: p ? N(p.montant) : N(f.prix) };
+  }
+  return { formuleId: "", libelle: (p == null ? void 0 : p.formuleNom) || "", description: "", inclus: [], note: "", prixSans: 0, facturation: "", qte: 1, pu: p ? N(p.montant) : 0 };
+}
+function dvExtra(l) {
+  const inc = (l.inclus || []).filter(Boolean);
+  const unit = { "Par mois": "mois", "Par an": "an", "Par jour": "jour" }[l.facturation];
+  let h = "";
+  if (inc.length) h += '<ul class="dvd-inc">' + inc.map((s) => "<li><i>✓</i>" + esc(s) + "</li>").join("") + "</ul>";
+  const lines = [];
+  if (unit) lines.push(eur(l.pu) + " par " + unit + (N(l.qte) > 1 ? " × " + String(N(l.qte)).replace(".", ",") + " " + (unit === "mois" ? "mois" : unit + "s") : ""));
+  if (N(l.prixSans)) lines.push("Sans engagement : " + eur(l.prixSans) + (unit ? " par " + unit : ""));
+  if (l.note) lines.push(l.note);
+  if (lines.length) h += '<div class="dvd-ln">' + lines.map(esc).join(" · ") + "</div>";
+  return h;
+}
+function dvLineFields(l, i) {
+  return '<div class="row2"><label>Ce qui est inclus<textarea class="l-i" id="li-' + i + '" style="min-height:70px" placeholder="Une ligne par élément">' + esc((l.inclus || []).join("\n")) + '</textarea></label><label>Note<textarea class="l-n" id="ln-' + i + '" style="min-height:70px" placeholder="Engagement, achats refacturés…">' + esc(l.note || "") + '</textarea></label></div><input type="hidden" class="l-meta" value="' + esc(JSON.stringify({ prixSans: N(l.prixSans), facturation: l.facturation || "" })) + '">';
+}
+function dvLineRead(el) {
+  let meta = {};
+  try {
+    meta = JSON.parse(el.querySelector(".l-meta").value || "{}");
+  } catch (e) {
+  }
+  return { inclus: (el.querySelector(".l-i") ? el.querySelector(".l-i").value : "").split("\n").map((x) => x.trim()).filter(Boolean), note: el.querySelector(".l-n") ? el.querySelector(".l-n").value.trim() : "", prixSans: N(meta.prixSans), facturation: meta.facturation || "" };
+}
+function dvLineFill(box, l) {
+  if (box.querySelector(".l-i")) box.querySelector(".l-i").value = (l.inclus || []).join("\n");
+  if (box.querySelector(".l-n")) box.querySelector(".l-n").value = l.note || "";
+  if (box.querySelector(".l-meta")) box.querySelector(".l-meta").value = JSON.stringify({ prixSans: N(l.prixSans), facturation: l.facturation || "" });
+  if (box.querySelector(".l-q")) box.querySelector(".l-q").value = l.qte;
+}
+function dvCompData(d) {
+  for (const l of d.lignes || []) {
+    const f = state.formules.find((x) => x.id === l.formuleId);
+    if (!f) continue;
+    const g = lcGroupe(f);
+    const tiers = state.formules.filter((x) => x.actif !== false && lcGroupe(x) === g && (x.inclus || []).length >= 3).sort((a, b) => (a.ordre != null ? a.ordre : 99) - (b.ordre != null ? b.ordre : 99));
+    if (tiers.length >= 2 && tiers.some((x) => x.id === f.id)) return { g, tiers, chosen: f.id };
+  }
+  return null;
+}
+function dvCompField(d) {
+  const data = dvCompData(d);
+  if (d.comparatif === undefined) d.comparatif = !!(data && (data.g === "Entreprises" || data.g === "Clubs"));
+  return '<label class="check"><input type="checkbox" id="dv-comp" ' + (d.comparatif ? "checked" : "") + "> Ajouter le comparatif des formules en page 2</label><p class=\"hint\" style=\"margin-top:-6px\">Il apparaît quand le devis contient une formule de La Carte qui a un comparatif (entreprises, clubs, particuliers, voyages).</p>";
+}
+function dvCompPage(d, data) {
+  const r = R(), keys = [];
+  data.tiers.forEach((f) => (f.inclus || []).forEach((s) => {
+    const k = lcSplit(s)[0];
+    if (!keys.includes(k)) keys.push(k);
+  }));
+  const ch = data.tiers.find((f) => f.id === data.chosen);
+  const cell = (f, k) => {
+    const hit = (f.inclus || []).map(lcSplit).find((x) => x[0] === k), on = f.id === data.chosen ? ' class="on"' : "";
+    return !hit ? "<td" + (on ? ' class="on no"' : ' class="no"') + ">✕</td>" : hit[1] ? "<td" + on + ">" + esc(hit[1]) + "</td>" : "<td" + (on ? ' class="on ok"' : ' class="ok"') + ">✓</td>";
+  };
+  return '<div class="dvd dvd-cmp"><div class="dvd-top"><div><div class="dvd-brand">' + esc((r.entreprise || "Only One").toUpperCase()) + '</div><div class="dvd-tag">Vivez. Je m\'occupe du reste.</div></div><div class="dvd-title"><div class="dvd-h">Comparatif</div><div>Annexe au devis N° ' + esc(d.numero || "") + "</div></div></div>" + '<p class="dvd-cmp-in">Votre choix : <b>' + esc(ch ? ch.nom : "") + "</b>. Voici ce que comprend chaque formule, pour comparer en un coup d'œil et choisir ce qui vous ressemble.</p>" + '<table class="dvd-cmp-t"><thead><tr><th></th>' + data.tiers.map((f) => "<th" + (f.id === data.chosen ? ' class="on"' : "") + ">" + (f.id === data.chosen ? '<span class="tag">Votre choix</span>' : f.badge ? '<span class="tag soft">' + esc(f.badge) + "</span>" : "") + "<b>" + esc(f.nom) + "</b><small>" + priceLabel(f) + "</small>" + (N(f.prixSans) ? "<em>" + eur(f.prixSans) + " sans engagement</em>" : "") + "</th>").join("") + "</tr></thead><tbody>" + keys.map((k) => "<tr><th>" + esc(k) + "</th>" + data.tiers.map((f) => cell(f, k)).join("") + "</tr>").join("") + "</tbody></table>" + (LC_INTRO[data.g] ? '<p class="dvd-note">' + esc(LC_INTRO[data.g]) + "</p>" : "") + '<div class="dvd-foot" style="margin-top:auto">' + esc(r.entreprise) + " · " + esc(r.dirigeant) + " EI · SIRET " + esc(r.siret) + (r.site ? " · " + esc(r.site) : "") + "</div></div>";
+}
+function dvPages(d) {
+  const p = [devisDocP1(d)];
+  const data = d.comparatif ? dvCompData(d) : null;
+  if (data) p.push(dvCompPage(d, data));
+  return p;
+}
+function devisDoc(d) {
+  const p = dvPages(d);
+  return p.length === 1 ? p[0] : '<div class="dvd-pages">' + p.join("") + "</div>";
+}
+function dvPadPages(host) {
+  const ps = host.querySelectorAll(".dvd-pages > .dvd");
+  if (ps.length < 2) return;
+  ps.forEach((x) => (x.style.marginTop = "0"));
+  const H = 1123, h = ps[0].offsetHeight;
+  ps[0].style.minHeight = Math.ceil(h / H) * H + "px";
+}
+// ----- Choisir une offre pour un nouveau devis -----
+function dvPicker() {
+  if (!ready) return;
+  const act = state.formules.filter((f) => f.actif !== false);
+  const groups = LC_GROUPES.filter((g) => act.some((f) => lcGroupe(f) === g));
+  let g = state.lcg && groups.includes(state.lcg) ? state.lcg : groups[0];
+  const paint = () => {
+    const list = act.filter((f) => lcGroupe(f) === g).sort((a, b) => (a.ordre != null ? a.ordre : 99) - (b.ordre != null ? b.ordre : 99));
+    $("#dvp-list").innerHTML = '<div class="list">' + list.map((f) => '<button class="item" type="button" data-dvp="' + esc(f.id) + '"><span class="t">' + esc(f.nom) + (f.badge ? ' <span class="lc-badge" style="margin-left:6px">' + esc(f.badge) + "</span>" : "") + '</span><span class="a">' + priceLabel(f) + '</span><span class="m">' + esc(f.description || "") + "</span><span></span></button>").join("") + "</div>";
+    $("#sheet-body").querySelectorAll("[data-dvpg]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dvpg === g)));
+    $("#dvp-list").querySelectorAll("[data-dvp]").forEach((b) => b.addEventListener("click", () => devisEditor(null, null, b.dataset.dvp)));
+  };
+  openSheet(head("Nouveau devis") + '<p class="sub" style="margin:-4px 0 12px">Choisis l\'offre de La Carte : tout son contenu se recopie dans le devis, modifiable avant l\'envoi.</p><div class="tools">' + groups.map((x) => '<button type="button" class="chip" data-dvpg="' + esc(x) + '">' + esc(x) + "</button>").join("") + '</div><div id="dvp-list" style="margin-top:12px"></div><div class="actions" style="margin-top:14px"><span></span><button class="ghost" type="button" id="dvp-free">Devis sur mesure, lignes libres</button></div>');
+  $("#sheet-body").querySelectorAll("[data-dvpg]").forEach((b) => b.addEventListener("click", () => {
+    g = b.dataset.dvpg;
+    paint();
+  }));
+  $("#dvp-free").addEventListener("click", () => devisEditor());
+  paint();
 }
 
 
@@ -7673,6 +7786,29 @@ html.sk main#view>.head .sub{margin-top:0}
 .lc-comp td{font-size:13px;line-height:1.35}
 @media(max-width:600px){.lc-comp table{min-width:0;table-layout:fixed}.lc-comp tbody th{width:30%;font-size:12px}.lc-comp th,.lc-comp td{padding:8px 5px}.lc-comp td{font-size:12px}.lc-comp thead th b{font-size:13px}.lc-comp thead th small{font-size:11px}.lc-comp thead th .lc-badge{font-size:9px;padding:2px 5px}}
 .lc-off summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:13px;margin-bottom:10px}
+.lc-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lc-card{cursor:pointer}
+.lc-comp tfoot td{padding-top:12px;border-bottom:0}
+.dvd-inc{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:10.5px;color:#4A4646;line-height:1.4}
+.dvd-inc li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:4px}
+.dvd-inc i{font-style:normal;color:#A97A2F;font-weight:700}
+.dvd-ln{margin-top:6px;font-size:10.5px;color:#6B3647;font-style:italic}
+.dvd-pages>.dvd+.dvd{margin-top:24px}
+.dvd-cmp-in{margin:0;font-size:12.5px;color:#4A4646}
+.dvd-cmp-t{width:100%;border-collapse:collapse;font-size:11px}
+.dvd-cmp-t th,.dvd-cmp-t td{padding:7px 8px;border-bottom:1px solid #E7E2DC;text-align:center;vertical-align:middle}
+.dvd-cmp-t th{text-transform:none!important;letter-spacing:0!important}
+.dvd-cmp-t tbody th{text-align:left;font-weight:500;color:#1E1E1E;width:30%}
+.dvd-cmp-t thead th{vertical-align:bottom;background:#F7F5F3}
+.dvd-cmp-t thead th b{display:block;font-family:"Lora",Georgia,serif;font-size:14px;color:#1E1E1E}
+.dvd-cmp-t thead th small{display:block;color:#5C1A2E;font-weight:700;font-size:11px}
+.dvd-cmp-t thead th em{display:block;font-style:normal;color:#77706F;font-size:9.5px}
+.dvd-cmp-t .tag{display:inline-block;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#5C1A2E;border-radius:10px;padding:2px 7px;margin-bottom:4px}
+.dvd-cmp-t .tag.soft{color:#A97A2F;background:#F5EDDF}
+.dvd-cmp-t .on{background:#F5EDDF}
+.dvd-cmp-t thead th.on{background:#EADBC6;box-shadow:inset 0 3px 0 #A97A2F}
+.dvd-cmp-t td.ok{color:#2D7A4E;font-weight:700;font-size:13px}
+.dvd-cmp-t td.no{color:#C9C2C2}
 .sk-card{container-type:inline-size}
 @container (max-width:560px){.sk-alert{grid-template-columns:4px minmax(0,1fr)}.sk-alert .bt{grid-column:2;justify-content:flex-start}}
 html.sk .top{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
