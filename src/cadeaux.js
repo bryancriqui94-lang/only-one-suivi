@@ -49,7 +49,7 @@ function cadTodayItems() {
   const t = iso(), A = [];
   // Cadeau à préparer avant la presta
   state.prestas.filter((p) => p.cadeau && p.cadeau.etage && !p.cadeau.pret && SIGNE.includes(p.statut) && p.date && daysBetween(t, p.date) <= 3 && daysBetween(t, p.date) >= -1).forEach((p) => A.push({
-    tag: "Cadeau", cls: p.date <= t ? "bad" : "warn", t: "Prépare le cadeau de " + clientName(p), s: p.cadeau.texte + " · " + formuleName(p) + " " + (p.date === t ? "aujourd'hui" : "le " + fdate(p.date)), btns: [["C'est prêt", "cadready", p.id, "p"]],
+    tag: "Cadeau", o: 2, cls: p.date <= t ? "bad" : "warn", t: "Prépare le cadeau de " + clientName(p), s: p.cadeau.texte + " · " + formuleName(p) + " " + (p.date === t ? "aujourd'hui" : "le " + fdate(p.date)), btns: [["C'est prêt", "cadready", p.id, "p"]],
   }));
   // Parrainage : le filleul a signé, le parrain reçoit sa Parenthèse
   state.clients.filter((c) => c.parrainId && !c.parrainCadeau).forEach((c) => {
@@ -57,13 +57,13 @@ function cadTodayItems() {
     const par = state.clients.find((x) => x.id === c.parrainId);
     const pro = c.profil === "Entreprise" || (c.type === "Professionnel" && c.profil !== "Commune" && c.profil !== "Club");
     if (ok && par) A.push(pro
-      ? { tag: "Parrainage", cls: "good", t: "Offre un mois d'abonnement à " + par.nom, s: c.nom + ", qu'il t'a recommandé, s'est abonné. Déduis le mois sur sa prochaine échéance et préviens le.", btns: [["C'est fait", "cadpardone", c.id, "p"]] }
-      : { tag: "Parrainage", cls: "good", t: "Offre une Parenthèse à " + par.nom, s: c.nom + ", qu'il t'a recommandé, a signé. Préviens le avec un petit mot.", btns: [["Créer la Parenthèse offerte", "cadpar", c.id, "p"], ["Déjà fait", "cadpardone", c.id]] });
+      ? { tag: "Parrainage", o: 3, cls: "good", t: "Offre un mois d'abonnement à " + par.nom, s: c.nom + ", qu'il t'a recommandé, s'est abonné. Déduis le mois sur sa prochaine échéance et préviens le.", btns: [["C'est fait", "cadpardone", c.id, "p"]] }
+      : { tag: "Parrainage", o: 3, cls: "good", t: "Offre une Parenthèse à " + par.nom, s: c.nom + ", qu'il t'a recommandé, a signé. Préviens le avec un petit mot.", btns: [["Créer la Parenthèse offerte", "cadpar", c.id, "p"], ["Déjà fait", "cadpardone", c.id]] });
   });
   // 3e expérience
   state.clients.filter((c) => !c.fidelite3).forEach((c) => {
     const ps = state.prestas.filter((p) => p.clientId === c.id && SIGNE.includes(p.statut) && N(p.montant) > 0);
-    if (ps.length >= 3) A.push({ tag: "Fidélité", cls: "good", t: "3e expérience de " + c.nom + " : prévois une surprise", s: "Un geste qui marque, sans le dire à l'avance. Note ton idée dans sa fiche.", btns: [["C'est noté", "cadfid", c.id, "p"], ["Voir la fiche", "cadfiche", c.id]] });
+    if (ps.length >= 3) A.push({ tag: "Fidélité", o: 4, cls: "good", t: "3e expérience de " + c.nom + " : prévois une surprise", s: "Un geste qui marque, sans le dire à l'avance. Note ton idée dans sa fiche.", btns: [["C'est noté", "cadfid", c.id, "p"], ["Voir la fiche", "cadfiche", c.id]] });
   });
   return A;
 }
