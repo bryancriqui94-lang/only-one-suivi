@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0812-1530"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0812-1530"</script><script src="shim.js?v=0812-1530"></script>
+<script>window.OO_VERSION="0812-1410"</script><script src="shim.js?v=0812-1410"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -4496,7 +4496,7 @@ function reelsTodayBanner() {
     return '<div class="rb-row"><span class="rb-net">' + ic + net + '</span>' +
       '<span class="rb-txt"><b>' + esc(r.hook) + '</b><small>' + esc(r.pilier) + ' · ' + esc(r.angle) + (prete ? '' : ' · <em>' + esc(r.statut) + '</em>') + '</small></span>' +
       '<button type="button" class="btn-s p" data-reelpub="' + esc(r.id) + '">Publié</button>' +
-      '<button type="button" class="btn-s" data-reelopen="' + esc(r.id) + '">Voir</button></div>';
+      '<button type="button" class="btn-s" data-reelpubsheet="' + esc(r.id) + '">Publier</button></div>';
   }).join("");
   return '<section class="reels-banner"><h2>À publier aujourd\'hui · ' + today.length + '</h2><div class="rb">' + items + '</div></section>';
 }
@@ -4567,9 +4567,11 @@ function reelForm(r) {
     '<div class="row2"><label>Prévu le<input id="r-prev" type="date" value="' + esc(r.datePrevue || "") + '"></label><label>Heure<input id="r-heure" type="time" value="' + esc(r.heure || "") + '"></label></div>' +
     '<div class="row2"><label>Statut<select id="r-stat">' + opts(R_STATUTS, r.statut || "A faire") + '</select></label>' +
     '<label>Date publiée<input id="r-date" type="date" value="' + esc(r.datePubliee) + '"></label></div>' +
-    '<div class="actions">' + (r.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div>' +
+    '<div class="actions">' + (r.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + (r.id ? '<button class="btn-s" type="button" id="r-pub-btn">Publier</button>' : "") + '<button class="primary" type="submit">Enregistrer</button></div>' +
     "</form>");
   $("#r-hook").focus();
+  const pubBtn = $("#r-pub-btn");
+  if (pubBtn) pubBtn.addEventListener("click", () => rPubSheet(r));
   const genBtn = $("#r-gen-btn");
   if (genBtn) genBtn.addEventListener("click", () => {
     const raw = (($("#r-slides") || {}).value || "").split("\n").map((s) => s.trim()).filter(Boolean);
@@ -4828,6 +4830,59 @@ function reelPlanSheet() {
   });
 }
 
+// ===== Mode publication : le bloc prêt à copier, à partager, puis à marquer publié =====
+const R_NET_URL = { Instagram: "https://www.instagram.com/", LinkedIn: "https://www.linkedin.com/feed/", Facebook: "https://www.facebook.com/" };
+
+// Les blocs de texte prêts à publier. Si la légende est vide, on l'assemble depuis le brief.
+function rBlocks(r) {
+  const tp = r.type || "Reel";
+  const hash = (r.hashtags || "").trim();
+  const sl = Array.isArray(r.slides) ? r.slides.map((s) => String(s || "").trim()).filter(Boolean) : [];
+  const out = [];
+  let leg = (r.legende || "").trim(), brouillon = false;
+  if (!leg) {
+    brouillon = true;
+    leg = [r.hook, tp === "Carrousel" ? "" : r.concept, r.cta].map((x) => String(x || "").trim()).filter(Boolean).join("\n\n");
+  }
+  if (tp === "Carrousel" && sl.length) out.push({ k: "Textes des slides", t: sl.map((s, i) => i + 1 + ". " + s).join("\n") });
+  if (tp === "Reel" && String(r.concept || "").trim()) out.push({ k: "Script et textes à l'écran", t: String(r.concept).trim() });
+  out.push({ k: tp === "Post" ? "Texte du post" : "Légende à publier", t: hash ? leg + "\n\n" + hash : leg, brouillon });
+  return out;
+}
+
+function rPubSheet(r) {
+  if (!r) return;
+  const blocks = rBlocks(r).filter((b) => b.t.trim());
+  if (!blocks.length) { reelForm(r); return toast("Rien à publier pour l'instant : écris la légende ou le concept"); }
+  const nets = r.reseaux && r.reseaux.length ? r.reseaux : R_NETS;
+  const draft = blocks.some((b) => b.brouillon);
+  const body = blocks.map((b, i) =>
+    '<div class="rpub-b"><div class="hd"><h4>' + esc(b.k) + "</h4><span class=\"n\">" + b.t.length + " car.</span></div>" +
+    '<pre class="tx">' + esc(b.t) + "</pre>" +
+    '<div class="bt"><button type="button" class="btn-s p" data-rpc="' + i + '">Copier</button>' +
+    (navigator.share ? '<button type="button" class="btn-s" data-rps="' + i + '">Partager</button>' : "") +
+    "</div></div>").join("");
+  openSheet(head("Publier · " + ((r.type || "Reel") + " · " + nets.join(", "))) +
+    '<div class="rpub">' +
+    (draft ? '<p class="hint rpub-draft">Texte assemblé depuis le brief, parce que la légende est vide. Relis le avant de publier, et ajoute un détail réel (un prix, un lieu, une phrase de client) : c\'est ce qui fait la différence.</p>' : "") +
+    body +
+    '<div class="rpub-nets">' + nets.map((n) => '<a class="btn-s" target="_blank" rel="noopener" href="' + (R_NET_URL[n] || "#") + '">Ouvrir ' + esc(n) + "</a>").join("") + "</div>" +
+    '<div class="actions"><button type="button" class="btn-s" id="rpub-edit">Modifier la fiche</button>' +
+    '<button type="button" class="primary" id="rpub-done">Marquer publié</button></div></div>');
+  document.querySelectorAll("[data-rpc]").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(blocks[+b.dataset.rpc].t); toast("Copié, plus qu'à coller"); }
+    catch (e) { toast("Copie impossible, sélectionne le texte à la main"); }
+  }));
+  document.querySelectorAll("[data-rps]").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.share({ text: blocks[+b.dataset.rps].t }); } catch (e) {}
+  }));
+  $("#rpub-edit").addEventListener("click", () => reelForm(r));
+  $("#rpub-done").addEventListener("click", async () => {
+    try { await base.collection("reels").doc(r.id).update({ statut: "Publié", datePubliee: iso() }); toast("Marqué publié, bravo"); closeSheet(); }
+    catch (e) { toast(errMsg(e)); }
+  });
+}
+
 // Actions du bandeau Aujourd'hui (marquer publié / ouvrir la fiche)
 function reelsBindToday(v) {
   v.querySelectorAll("[data-reelpub]").forEach((b) => b.addEventListener("click", async () => {
@@ -4837,6 +4892,7 @@ function reelsBindToday(v) {
     catch (e) { toast(errMsg(e)); }
   }));
   v.querySelectorAll("[data-reelopen]").forEach((b) => b.addEventListener("click", () => reelForm(state.reels.find((x) => x.id === b.dataset.reelopen))));
+  v.querySelectorAll("[data-reelpubsheet]").forEach((b) => b.addEventListener("click", () => rPubSheet(state.reels.find((x) => x.id === b.dataset.reelpubsheet))));
   v.querySelectorAll("[data-goto='reels']").forEach((b) => b.addEventListener("click", () => { location.hash = "reels"; }));
 }
 
@@ -8084,6 +8140,15 @@ document.addEventListener("touchend", function (e) { var n = Date.now(); if (n -
 </style>
 <style>
 /* Contenu / Reels */
+.rpub-draft{background:var(--soft,rgba(0,0,0,.04));border-left:2px solid var(--line);padding:9px 11px;border-radius:0 8px 8px 0;margin:0 0 14px}
+.rpub-b{border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:12px}
+.rpub-b .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.rpub-b .hd h4{margin:0;font-size:13px;font-weight:600}
+.rpub-b .hd .n{margin-left:auto;font-size:11px;opacity:.5}
+.rpub-b .tx{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;line-height:1.5;margin:0 0 10px;max-height:46vh;overflow:auto}
+.rpub-b .bt{display:flex;gap:8px}
+.rpub-nets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.rpub-nets .btn-s{text-decoration:none;display:inline-block}
 .reels-banner{margin:14px 0}
 .rb{display:grid;gap:8px}
 .rb-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px 10px;align-items:center;background:var(--card,var(--surface));border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--lift-s)}
