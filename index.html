@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=0812-1415"></script>
+<script src="config.js?v=0812-1530"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0812-1415"</script><script src="shim.js?v=0812-1415"></script>
+<script>window.OO_VERSION="0812-1530"</script><script src="shim.js?v=0812-1530"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -4486,7 +4486,7 @@ function rNextFor(net) {
 function reelsTodayBanner() {
   if (!state.loaded.reels) return "";
   const t = iso(), dow = isoDow(t), plan = rPlan();
-  const today = R_NETS.filter((n) => (plan[n] || []).includes(dow));
+  const today = R_NETS.filter((n) => (plan[n] || []).includes(dow) || state.reels.some((r) => r.datePrevue === t && r.statut !== "Publié" && (r.reseaux || R_NETS).includes(n)));
   if (!today.length) return "";
   const items = today.map((net) => {
     const r = rNextFor(net);
@@ -4507,7 +4507,7 @@ const R_NET_IC = {
 };
 
 const R_TYPE_CLASS = { "Reel": "st-ok", "Post": "st-relance", "Carrousel": "st-devis" };
-function renderReels(v) {
+function renderReelsBase(v) {
   const flt = state.rfilter, net = state.rnet, typ = state.rtype;
   let list = state.reels.slice().sort((a, b) => (a.ordre || a.num || 0) - (b.ordre || b.num || 0));
   if (net !== "tout") list = list.filter((r) => (r.reseaux || R_NETS).includes(net));
@@ -4528,7 +4528,7 @@ function renderReels(v) {
       '<span class="t">' + esc(r.hook) + '</span>' +
       '<span class="b"><span class="pill ' + (R_TYPE_CLASS[tp] || "") + '">' + esc(tp) + '</span> <span class="pill ' + (R_ST_CLASS[st] || "") + '">' + esc(st) + '</span></span>' +
       '<span class="m">' + esc(r.pilier) + ' · ' + esc(r.angle || r.ton || "") + '</span>' +
-      '<span class="b m">' + nets + (r.datePubliee ? ' <span class="rnet-tag">le ' + esc(fdate(r.datePubliee)) + '</span>' : '') + '</span></button>';
+      '<span class="b m">' + nets + (r.datePubliee ? ' <span class="rnet-tag">le ' + esc(fdate(r.datePubliee)) + '</span>' : (r.datePrevue ? ' <span class="rnet-tag ca-prev">prévu ' + esc(fdate(r.datePrevue).replace(/ \d{4}$/, "")) + (r.heure ? " à " + esc(r.heure.replace(":", "h")) : "") + '</span>' : '')) + '</span></button>';
   };
 
   v.innerHTML = '<div><h1>Contenu</h1><p class="sub">' + afaire + ' à produire · ' + publ + ' publié' + (publ > 1 ? "s" : "") + ' · ' + state.reels.length + ' au total</p></div>' +
@@ -4551,7 +4551,7 @@ function reelForm(r) {
   const netChecks = R_NETS.map((n) => '<label class="check"><input type="checkbox" class="r-net" value="' + n + '" ' + (nets.includes(n) ? "checked" : "") + '> ' + n + "</label>").join("");
   const slides = Array.isArray(r.slides) ? r.slides : [];
   const slidesBlock = '<div class="r-slides-wrap" style="' + (tp === "Carrousel" ? "" : "display:none") + '"><label>Slides du carrousel (une par ligne)<textarea id="r-slides" rows="7" placeholder="Slide 1 (hook) : ...">' + esc(slides.join("\n")) + '</textarea></label><button type="button" class="btn-s" id="r-gen-btn" style="margin-top:6px">Générer les visuels</button></div>';
-  const conceptBlock = '<label class="r-concept-wrap" style="' + (tp === "Carrousel" ? "display:none" : "") + '"><span class="r-concept-lbl">' + (tp === "Post" ? "Texte du post" : "Concept du Reel") + '</span><textarea id="r-concept" rows="4" placeholder="Ce que tu dis ou montres">' + esc(r.concept) + '</textarea></label>';
+  const conceptBlock = '<label class="r-concept-wrap" style="' + (tp === "Carrousel" ? "display:none" : "") + '"><span class="r-concept-lbl">' + (tp === "Post" ? "Visuel ou notes" : "Script du Reel") + '</span><textarea id="r-concept" rows="4" placeholder="Ce que tu dis ou montres">' + esc(r.concept) + '</textarea></label>';
   openSheet(head(r.id ? "Modifier la publication" : "Nouvelle publication") +
     '<form id="f-reel" novalidate>' +
     '<div class="row2"><label>Type<select id="r-type">' + opts(R_TYPES, tp) + '</select></label>' +
@@ -4560,7 +4560,11 @@ function reelForm(r) {
     '<label>Ton ou angle<input id="r-ang" value="' + esc(r.angle || r.ton || "") + '" placeholder="Fun, Impactant, Motivant..." autocomplete="off"></label>' +
     conceptBlock + slidesBlock +
     '<label>Call-to-action<textarea id="r-cta" rows="2" placeholder="Ce que tu demandes à la fin">' + esc(r.cta) + '</textarea></label>' +
+    '<label>Légende à publier<textarea id="r-leg" rows="5" placeholder="Le texte complet sous la publication">' + esc(r.legende || "") + '</textarea></label>' +
+    '<label>Hashtags<input id="r-hash" value="' + esc(r.hashtags || "") + '" placeholder="#alsace #haguenau" autocomplete="off"></label>' +
+    (r.noteAgent ? '<p class="hint ca-note"><b>Note de l\'agent :</b> ' + esc(r.noteAgent) + '</p>' : '') +
     '<label>Réseaux<div class="checks">' + netChecks + '</div></label>' +
+    '<div class="row2"><label>Prévu le<input id="r-prev" type="date" value="' + esc(r.datePrevue || "") + '"></label><label>Heure<input id="r-heure" type="time" value="' + esc(r.heure || "") + '"></label></div>' +
     '<div class="row2"><label>Statut<select id="r-stat">' + opts(R_STATUTS, r.statut || "A faire") + '</select></label>' +
     '<label>Date publiée<input id="r-date" type="date" value="' + esc(r.datePubliee) + '"></label></div>' +
     '<div class="actions">' + (r.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div>' +
@@ -4577,7 +4581,7 @@ function reelForm(r) {
     const sw = document.querySelector(".r-slides-wrap"), cw = document.querySelector(".r-concept-wrap"), cl = document.querySelector(".r-concept-lbl");
     if (sw) sw.style.display = t === "Carrousel" ? "" : "none";
     if (cw) cw.style.display = t === "Carrousel" ? "none" : "";
-    if (cl) cl.textContent = t === "Post" ? "Texte du post" : "Concept du Reel";
+    if (cl) cl.textContent = t === "Post" ? "Visuel ou notes" : "Script du Reel";
   });
   $("#f-reel").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -4589,8 +4593,10 @@ function reelForm(r) {
       reseaux: reseaux.length ? reseaux : R_NETS.slice(),
       format: r.format || (type === "Reel" ? "9:16 · 15-30s" : type === "Carrousel" ? "Carrousel" : "Texte + 1 visuel"),
       statut: stat, datePubliee: stat === "Publié" ? ($("#r-date").value || iso()) : $("#r-date").value,
-      num: r.num, ordre: r.ordre != null ? r.ordre : (r.num || state.reels.length + 1), creeLe: r.creeLe || iso()
+      num: r.num, ordre: r.ordre != null ? r.ordre : (r.num || state.reels.length + 1), creeLe: r.creeLe || iso(),
+      legende: $("#r-leg").value.trim(), hashtags: $("#r-hash").value.trim(), datePrevue: $("#r-prev").value, heure: $("#r-heure").value
     };
+    ["noteAgent", "semaine", "source", "idee", "origine"].forEach((k) => { if (r[k] != null) data[k] = r[k]; });
     if (type === "Carrousel") {
       data.slides = (($("#r-slides") || {}).value || "").split("\n").map((s) => s.trim()).filter(Boolean);
     }
@@ -7493,6 +7499,87 @@ function anDrawMap(v, G, mode) {
   side();
 }
 
+// ===== Contenu : semaine préparée par l'agent réseaux, rapports, réponses modèles =====
+state.reponses_modeles = [];
+state.rapports_reseaux = [];
+state.loaded.reponses_modeles = false;
+state.loaded.rapports_reseaux = false;
+const caWeek = (d) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return isoOf(x); };
+
+// Le prochain contenu à publier : d'abord celui prévu aujourd'hui, sinon la file habituelle
+function rNextFor(net) {
+  const t = iso();
+  const planned = state.reels.filter((r) => r.statut !== "Publié" && r.datePrevue === t && (r.reseaux || R_NETS).includes(net)).sort((a, b) => (a.heure || "").localeCompare(b.heure || ""));
+  if (planned.length) return planned[0];
+  const q = rQueueFor(net).filter((r) => !r.datePrevue || r.datePrevue <= t);
+  return q.find((r) => r.statut === "Monté") || q.find((r) => r.statut === "Tourné") || q[0] || null;
+}
+
+function renderReels(v) {
+  renderReelsBase(v);
+  const t = iso(), w0 = caWeek(t), w1 = addDays(w0, 7), w2 = addDays(w0, 14);
+  const wk = state.reels.filter((r) => r.datePrevue && r.datePrevue >= w0 && r.datePrevue < w2 && r.statut !== "Publié").sort((a, b) => (a.datePrevue + (a.heure || "")).localeCompare(b.datePrevue + (b.heure || "")));
+  const late = state.reels.filter((r) => r.datePrevue && r.datePrevue < t && r.statut !== "Publié").length;
+  const rap = state.rapports_reseaux.slice().sort((a, b) => (b.du || "").localeCompare(a.du || ""))[0];
+  const R0 = R(), pause = !!R0.reseauxPause;
+  const day = (d) => { const s = d === t ? "Aujourd'hui" : d === addDays(t, 1) ? "Demain" : new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" }); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const row = (r) => '<button type="button" class="ca-row" data-reel="' + esc(r.id) + '"><span class="d"><b>' + esc(day(r.datePrevue)) + "</b>" + (r.heure ? "<small>" + esc(r.heure.replace(":", "h")) + "</small>" : "") + '</span><span class="x"><span class="t1">' + esc(r.hook) + '</span><span class="t2">' + esc((r.type || "Reel") + " · " + (r.reseaux || R_NETS).join(", ") + (r.pilier ? " · " + r.pilier : "")) + '</span></span><span class="pill ' + (R_ST_CLASS[r.statut || "A faire"] || "") + '">' + esc(r.statut || "A faire") + "</span></button>";
+  const thisW = wk.filter((r) => r.datePrevue < w1), nextW = wk.filter((r) => r.datePrevue >= w1);
+  const tourner = wk.filter((r) => (r.type || "Reel") === "Reel" && (r.statut || "A faire") === "A faire").length;
+  const block = document.createElement("div");
+  block.className = "ca-wrap";
+  block.innerHTML =
+    '<section class="panel ca-week"><div class="ca-hd"><h2>Ta semaine de contenu</h2><span class="hint">' + (pause ? "Agent en pause" : "Préparée chaque dimanche par ton agent") + "</span></div>" +
+    (wk.length ? (thisW.length ? '<h4 class="ca-sub">Cette semaine</h4>' + thisW.map(row).join("") : "") + (nextW.length ? '<h4 class="ca-sub">Semaine prochaine</h4>' + nextW.map(row).join("") : "") : '<p class="hint" style="margin:6px 0">Rien de prévu pour l\'instant. Ton agent prépare la semaine dimanche soir.</p>') +
+    (tourner || late ? '<p class="hint" style="margin:10px 0 0">' + [tourner && plural(tourner, "Reel") + " à tourner, idéalement en une seule session", late && plural(late, "contenu") + " prévu" + (late > 1 ? "s" : "") + " dans le passé et pas encore publié" + (late > 1 ? "s" : "")].filter(Boolean).join(" · ") + "</p>" : "") +
+    '<div class="ca-btns"><button type="button" class="ghost" id="ca-rep">Réponses modèles · ' + state.reponses_modeles.length + '</button><button type="button" class="ghost" id="ca-cons">Consignes de l\'agent</button>' + (rap ? '<button type="button" class="ghost" id="ca-rap">Dernier rapport</button>' : "") + "</div></section>";
+  const head = v.firstElementChild;
+  head ? head.after(block) : v.prepend(block);
+  block.querySelectorAll("[data-reel]").forEach((b) => b.addEventListener("click", () => reelForm(state.reels.find((x) => x.id === b.dataset.reel))));
+  $("#ca-rep").addEventListener("click", caReponses);
+  $("#ca-cons").addEventListener("click", caConsignes);
+  const rb = $("#ca-rap"); rb && rb.addEventListener("click", () => caRapport(rap));
+}
+
+function caRapport(r) {
+  const f = (l, x) => (x ? '<div class="ca-rf"><h4>' + l + "</h4><p>" + esc(x).replace(/\n/g, "<br>") + "</p></div>" : "");
+  openSheet(head(r.semaine || "Rapport de la semaine") + '<div class="ca-rapport">' + '<div class="an-mini">' + [["Publiés", r.publications], ["Prévus", r.prevus], ["Contacts", r.contacts]].filter((x) => x[1] != null).map((x) => "<div><b>" + esc(String(x[1])) + "</b><span>" + x[0] + "</span></div>").join("") + "</div>" +
+    f("Meilleur contenu", r.meilleur) + f("Ce qui marche", r.marche) + f("À arrêter", r.arreter) + f("Priorités de la semaine", r.priorites) + "</div>");
+}
+
+function caReponses() {
+  const L = state.reponses_modeles.slice().sort((a, b) => N(a.ordre) - N(b.ordre) || (a.situation || "").localeCompare(b.situation || ""));
+  openSheet(head("Réponses modèles") + '<p class="hint" style="margin-top:0">Pour répondre vite aux messages et commentaires. Ton agent les tient à jour avec tes prix de La Carte. Touche « Copier » puis colle dans Instagram, LinkedIn ou Facebook.</p><div class="ca-reps">' +
+    (L.length ? L.map((r) => '<div class="ca-rep"><div class="hd"><b>' + esc(r.situation) + "</b>" + (r.mot ? '<span class="pill st-devis">' + esc(r.mot) + "</span>" : "") + '</div><p class="tx">' + esc(r.texte).replace(/\n/g, "<br>") + '</p><div class="ft"><span class="hint">' + esc((r.reseaux || []).join(", ")) + '</span><span><button type="button" class="btn-s" data-cae="' + esc(r.id) + '">Modifier</button>' + (r.auto === false ? "" : '<button type="button" class="btn-s p" data-cac="' + esc(r.id) + '">Copier</button>') + "</span></div></div>").join("") : '<p class="hint">Aucune réponse modèle.</p>') +
+    '</div><div class="actions"><span></span><button type="button" class="primary" id="ca-new">Nouvelle réponse</button></div>');
+  document.querySelectorAll("[data-cac]").forEach((b) => b.addEventListener("click", async () => { const r = L.find((x) => x.id === b.dataset.cac); try { await navigator.clipboard.writeText(r.texte); toast("Copié"); } catch (e) { toast("Copie impossible sur cet appareil"); } }));
+  document.querySelectorAll("[data-cae]").forEach((b) => b.addEventListener("click", () => caRepForm(L.find((x) => x.id === b.dataset.cae))));
+  $("#ca-new").addEventListener("click", () => caRepForm({}));
+}
+function caRepForm(r) {
+  openSheet(head(r.id ? "Modifier la réponse" : "Nouvelle réponse") + '<form id="f-rep" novalidate><label>Situation<input id="rp-sit" value="' + esc(r.situation || "") + '" placeholder="Ex : on me demande les prix"></label><label>Mot clé (optionnel)<input id="rp-mot" value="' + esc(r.mot || "") + '" placeholder="EXPERIENCE, VOYAGE…"></label><label>Réponse<textarea id="rp-tx" rows="7">' + esc(r.texte || "") + '</textarea></label><label>Réseaux<div class="checks">' + R_NETS.map((n) => '<label class="check"><input type="checkbox" class="rp-net" value="' + n + '" ' + ((r.reseaux || R_NETS).includes(n) ? "checked" : "") + "> " + n + "</label>").join("") + '</div></label><div class="actions">' + (r.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div></form>');
+  $("#f-rep").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = { ...r, situation: $("#rp-sit").value.trim(), mot: $("#rp-mot").value.trim(), texte: $("#rp-tx").value.trim(), reseaux: [...document.querySelectorAll(".rp-net")].filter((c) => c.checked).map((c) => c.value), maj: iso() };
+    delete data.id;
+    if (!data.situation || !data.texte) return toast("Indique la situation et la réponse");
+    save("reponses_modeles", r.id, data, "Réponse enregistrée");
+  });
+  if (r.id) bindDelete("reponses_modeles", r.id, "Réponse");
+}
+function caConsignes() {
+  const r = R();
+  openSheet(head("Consignes de l'agent réseaux") + '<form id="f-cons" novalidate><p class="hint" style="margin-top:0">Chaque dimanche à 17h40, ton agent relit ces consignes, regarde ta semaine passée et prépare les contenus de la semaine suivante ici, dans Contenu. Il ne publie jamais rien.</p>' +
+    '<label>Ce que tu veux pousser, ton, sujets à éviter<textarea id="cs-tx" rows="6" placeholder="Ex : pousser les cartes cadeaux jusqu\'au 24 décembre, pas de vidéo face caméra cette semaine…">' + esc(r.reseauxConsignes || "") + '</textarea></label>' +
+    '<div class="row2"><label>Contenus par semaine<input id="cs-n" type="number" min="1" max="14" value="' + esc(r.reseauxVolume || 7) + '"></label><label>Reels minimum<input id="cs-r" type="number" min="0" max="7" value="' + esc(r.reseauxReels != null ? r.reseauxReels : 2) + '"></label></div>' +
+    '<label class="check"><input type="checkbox" id="cs-p" ' + (r.reseauxPause ? "checked" : "") + "> Mettre l'agent réseaux en pause</label>" +
+    '<div class="actions"><span></span><button class="primary" type="submit">Enregistrer</button></div></form>');
+  $("#f-cons").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { await base.collection("reglages").doc("main").update({ reseauxConsignes: $("#cs-tx").value.trim(), reseauxVolume: N($("#cs-n").value) || 7, reseauxReels: N($("#cs-r").value), reseauxPause: $("#cs-p").checked }); closeSheet(); toast("Consignes enregistrées"); } catch (err) { toast(errMsg(err)); }
+  });
+}
+
 
 (async () => {
   const h = location.hash.slice(1);
@@ -8631,6 +8718,24 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .an-cov{display:grid;gap:5px;margin-bottom:6px}.an-cov .t{display:flex;justify-content:space-between;font-size:13.5px;gap:8px}
 .an-pb{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden}.an-pb.sm{height:6px}
 .an-pb i{display:block;height:100%;background:var(--gold);border-radius:inherit}
+/* ===== Contenu : semaine de l'agent ===== */
+.ca-wrap{margin:12px 0 4px}
+.ca-hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ca-sub{margin:12px 0 2px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ca-row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.ca-row:last-of-type{border-bottom:0}
+.ca-row .d{display:grid;font-size:13px}.ca-row .d small{color:var(--muted)}
+.ca-row .t1{display:block;font-weight:600;line-height:1.3}.ca-row .t2{display:block;font-size:12.5px;color:var(--muted)}
+@media(max-width:480px){.ca-row{grid-template-columns:70px minmax(0,1fr)}.ca-row .pill{display:none}}
+.ca-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rnet-tag.ca-prev{background:var(--sk-brass-soft,#F5EDDF);color:var(--sk-brass,#A97A2F)}
+.ca-note{background:var(--surface2);border-radius:8px;padding:8px 10px;margin:0}
+.ca-reps{display:grid;gap:10px}
+.ca-rep{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface)}
+.ca-rep .hd{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ca-rep .tx{margin:8px 0;font-size:14px;line-height:1.45}
+.ca-rep .ft{display:flex;justify-content:space-between;align-items:center;gap:8px}.ca-rep .ft span:last-child{display:flex;gap:6px}
+.ca-rapport{display:grid;gap:12px}.ca-rf h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.ca-rf p{margin:0;line-height:1.5}
 </style>
 </body>
 </html>
