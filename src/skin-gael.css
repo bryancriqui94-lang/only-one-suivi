@@ -79,6 +79,16 @@ html.sk .sk-dict .di{width:38px;height:38px}
 .sk-card>.bd{padding:8px 16px 14px}
 .sk-alert{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .sk-alert:last-child{border-bottom:0}
+.sk-grp{border-bottom:1px solid var(--line)}.sk-grp:last-child{border-bottom:0}
+.sk-grp summary{list-style:none;display:grid;grid-template-columns:4px minmax(0,1fr) auto 18px;gap:12px;align-items:center;padding:13px 0;cursor:pointer}
+.sk-grp summary::-webkit-details-marker{display:none}
+.sk-grp summary .bar{align-self:stretch;border-radius:3px;background:var(--gold)}
+.sk-grp.bad summary .bar{background:var(--bad)}.sk-grp.warn summary .bar{background:var(--warn)}.sk-grp.good summary .bar{background:var(--good)}
+.sk-grp summary .t1{font-weight:600}.sk-grp summary .t2{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-grp summary .n{min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}
+.sk-grp summary .ch{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform .2s}
+.sk-grp[open] summary .ch{transform:rotate(90deg)}
+.sk-grp .bd2{padding:0 0 6px 16px}.sk-grp .sk-alert .tg{display:none}
 .sk-alert .bar{align-self:stretch;border-radius:3px;background:var(--muted)}
 .sk-alert.bad .bar{background:var(--bad)}.sk-alert.warn .bar{background:var(--warn)}.sk-alert.good .bar{background:var(--good)}.sk-alert.info .bar{background:var(--gold)}
 .sk-alert .tg{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
