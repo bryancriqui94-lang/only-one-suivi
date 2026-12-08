@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=0812-1530"></script>
+<script src="config.js?v=0812-1845"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0812-1410"</script><script src="shim.js?v=0812-1410"></script>
+<script>window.OO_VERSION="0812-1845"</script><script src="shim.js?v=0812-1845"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -1714,7 +1714,7 @@ function devisEditor(src, fromP, fid, cid) {
   if (!d.lignes.length) d.lignes = [lineFrom(null)];
   d.nc = d.nc || {};
   const cOpts = state.clients.slice().sort((a, b) => (a.nom || "").localeCompare(b.nom || "", "fr")).map((c) => '<option value="'.concat(esc(c.id), '" ').concat(c.id === d.clientId ? "selected" : "", ">").concat(esc(c.nom), "</option>")).join("");
-  openSheet("".concat(head(src ? "Devis " + d.numero : "Nouveau devis"), '\n  <div class="dv-edit">\n    <form id="f-devis" novalidate>\n      <div class="row2"><label>Numéro<input id="dv-num" value="').concat(esc(d.numero), '"></label><label>Statut<select id="dv-st">').concat(opts(DV_STATUTS, d.statut), '</select></label></div>\n      <label>Client<select id="dv-client"><option value="">Choisir un client</option><option value="__new" ').concat(d.clientId === "__new" ? "selected" : "", ">Nouveau client…</option>").concat(cOpts, '</select></label>\n      <p class="hint" id="dv-cinfo"></p>\n      <fieldset id="dv-nc" ').concat(d.clientId === "__new" ? "" : "hidden", '><legend>Nouveau client</legend>\n        <label>Nom<input id="nc-nom" value="').concat(esc(d.nc.nom), '" placeholder="Prénom Nom ou établissement"></label>\n        <label>Adresse<input id="nc-adr" value="').concat(esc(d.nc.adresse), '" placeholder="Rue, code postal, ville"></label>\n        <div class="row2"><label>Téléphone<input id="nc-tel" value="').concat(esc(d.nc.tel), '"></label><label>Email<input id="nc-mail" value="').concat(esc(d.nc.email), '"></label></div>\n        <p class="hint">Il sera ajouté à tes clients quand tu enregistres le devis.</p>\n      </fieldset>\n      <fieldset><legend>La prestation</legend>\n        <div class="row2"><label>Date de début<input id="dv-deb" type="date" value="').concat(esc(d.debut), '"></label><label>Date de fin<input id="dv-fin" type="date" value="').concat(esc(d.fin), '"></label></div>\n        <div class="row2"><label>Lieu<input id="dv-lieu" value="').concat(esc(d.lieu), '" placeholder="Strasbourg, Vosges…"></label><label>Personnes<input id="dv-pers" type="number" min="0" value="').concat(esc(d.personnes), '"></label></div>\n      </fieldset>\n      <fieldset><legend>Lignes du devis</legend><div id="dv-lines" style="display:grid;gap:8px"></div>\n        <button class="ghost" type="button" id="dv-add" style="justify-self:start">Ajouter une ligne</button></fieldset>\n      <div class="row2"><label>Date du devis<input id="dv-date" type="date" value="').concat(esc(d.dateDevis), '"></label><label>Validité (jours)<input id="dv-val" type="number" min="1" value="').concat(esc(d.validite), '"></label></div>\n      <div class="row2"><label>Remise<span style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:6px"><input id="dv-rem" type="number" min="0" step="any" value="').concat(esc(d.remise || ""), '"><select id="dv-remt">' + ["€", "%", "mois"].map((x) => '<option value="' + x + '" ' + ((d.remiseType || "€") === x ? "selected" : "") + ">" + (x === "mois" ? "mois offerts" : x) + "</option>").join("") + '</select></span></label><label>Acompte (%)<input id="dv-acp" type="number" min="0" max="100" value="').concat(esc(d.acompte), '"></label></div>\n      <div class="dv-totbar"><span>Total</span><span id="dv-tot"></span></div>\n      ' + dvCompField(d) + '<label>Message sur le devis<textarea id="dv-notes" placeholder="Ce qui est inclus, le déroulé, une attention particulière…">').concat(esc(d.notes), '</textarea></label>\n      <label>Conditions<textarea id="dv-cond">').concat(esc(d.conditions), '</textarea></label>\n      <fieldset id="dv-signbox"><legend>Signature du client</legend>\n        <div class="row2"><label>Signature via<select id="dv-via"><option value="">Choisir</option>').concat(opts(SIGN_VIA, d.signatureVia), '</select></label><label>Envoyé en signature le<input id="dv-envsig" type="date" value="').concat(esc(d.envoiSignLe || ""), '"></label></div>\n        <div class="row2"><label>Signé le<input id="dv-signe" type="date" value="').concat(esc(d.signeLe || ""), '"></label><label>Lien du devis signé<input id="dv-lien" type="url" value="').concat(esc(d.lienSigne || ""), '" placeholder="Lien Youtrust, Drive…"></label></div>\n        <p class="hint" id="dv-signhint"></p>\n        <div class="dv-exp">').concat(d.lienSigne ? '<a class="ghost" href="'.concat(esc(d.lienSigne), '" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir le devis signé</a>') : "", '<a class="ghost" href="https://youtrust.com/fr-fr" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir Youtrust</a></div>\n      </fieldset>\n      <p class="hint">Envoyé ou En signature : le devis rejoint ton suivi avec une relance. Une date de signature le passe en Accepté et confirme la presta. Refusé la classe en perdue.</p>\n      <div class="actions">').concat(src ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>", '<button class="primary" type="submit">Enregistrer le devis</button></div>\n    </form>\n    <div class="dv-prev"><h2 style="margin:0">Aperçu</h2><div class="dv-scale" id="dv-scale"><div id="dv-doc"></div></div>\n      <div class="dv-exp"><button class="ghost" type="button" id="dv-full">Aperçu plein écran</button><button class="primary" type="button" id="dv-pdf">Télécharger en PDF</button><button class="ghost" type="button" id="dv-png">Télécharger en PNG</button></div></div>\n  </div>'));
+  openSheet("".concat(head(src ? "Devis " + d.numero : "Nouveau devis"), '\n  <div class="dv-edit">\n    <form id="f-devis" novalidate>\n      <div class="row2"><label>Numéro<input id="dv-num" value="').concat(esc(d.numero), '"></label><label>Statut<select id="dv-st">').concat(opts(DV_STATUTS, d.statut), '</select></label></div>\n      <label>Client<select id="dv-client"><option value="">Choisir un client</option><option value="__new" ').concat(d.clientId === "__new" ? "selected" : "", ">Nouveau client…</option>").concat(cOpts, '</select></label>\n      <p class="hint" id="dv-cinfo"></p>\n      <fieldset id="dv-nc" ').concat(d.clientId === "__new" ? "" : "hidden", '><legend>Nouveau client</legend>\n        <label>Nom<input id="nc-nom" value="').concat(esc(d.nc.nom), '" placeholder="Prénom Nom ou établissement"></label>\n        <label>Adresse<input id="nc-adr" value="').concat(esc(d.nc.adresse), '" placeholder="Rue, code postal, ville"></label>\n        <div class="row2"><label>Téléphone<input id="nc-tel" value="').concat(esc(d.nc.tel), '"></label><label>Email<input id="nc-mail" value="').concat(esc(d.nc.email), '"></label></div>\n        <p class="hint">Il sera ajouté à tes clients quand tu enregistres le devis.</p>\n      </fieldset>\n      <fieldset><legend>La prestation</legend>\n        <div class="row2"><label>Date de début<input id="dv-deb" type="date" value="').concat(esc(d.debut), '"></label><label>Date de fin<input id="dv-fin" type="date" value="').concat(esc(d.fin), '"></label></div>\n        <div class="row2"><label>Lieu<input id="dv-lieu" value="').concat(esc(d.lieu), '" placeholder="Strasbourg, Vosges…"></label><label>Personnes<input id="dv-pers" type="number" min="0" value="').concat(esc(d.personnes), '"></label></div>\n      </fieldset>\n      <fieldset><legend>Lignes du devis</legend><div id="dv-lines" style="display:grid;gap:8px"></div>\n        <button class="ghost" type="button" id="dv-add" style="justify-self:start">Ajouter une ligne</button></fieldset>\n      <div class="row2"><label>Date du devis<input id="dv-date" type="date" value="').concat(esc(d.dateDevis), '"></label><label>Validité (jours)<input id="dv-val" type="number" min="1" value="').concat(esc(d.validite), '"></label></div>\n      <div class="row2"><label>Remise<span style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:6px"><input id="dv-rem" type="number" min="0" step="any" value="').concat(esc(d.remise || ""), '"><select id="dv-remt">' + ["€", "%", "mois"].map((x) => '<option value="' + x + '" ' + ((d.remiseType || "€") === x ? "selected" : "") + ">" + (x === "mois" ? "mois offerts" : x) + "</option>").join("") + '</select></span></label><label>Acompte (%)<input id="dv-acp" type="number" min="0" max="100" value="').concat(esc(d.acompte), '"></label></div>\n      <div class="dv-totbar"><span>Total</span><span id="dv-tot"></span></div>\n      ' + dvCadeauField(d) + dvCompField(d) + '<label>Message sur le devis<textarea id="dv-notes" placeholder="Ce qui est inclus, le déroulé, une attention particulière…">').concat(esc(d.notes), '</textarea></label>\n      <label>Conditions<textarea id="dv-cond">').concat(esc(d.conditions), '</textarea></label>\n      <fieldset id="dv-signbox"><legend>Signature du client</legend>\n        <div class="row2"><label>Signature via<select id="dv-via"><option value="">Choisir</option>').concat(opts(SIGN_VIA, d.signatureVia), '</select></label><label>Envoyé en signature le<input id="dv-envsig" type="date" value="').concat(esc(d.envoiSignLe || ""), '"></label></div>\n        <div class="row2"><label>Signé le<input id="dv-signe" type="date" value="').concat(esc(d.signeLe || ""), '"></label><label>Lien du devis signé<input id="dv-lien" type="url" value="').concat(esc(d.lienSigne || ""), '" placeholder="Lien Youtrust, Drive…"></label></div>\n        <p class="hint" id="dv-signhint"></p>\n        <div class="dv-exp">').concat(d.lienSigne ? '<a class="ghost" href="'.concat(esc(d.lienSigne), '" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir le devis signé</a>') : "", '<a class="ghost" href="https://youtrust.com/fr-fr" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir Youtrust</a></div>\n      </fieldset>\n      <p class="hint">Envoyé ou En signature : le devis rejoint ton suivi avec une relance. Une date de signature le passe en Accepté et confirme la presta. Refusé la classe en perdue.</p>\n      <div class="actions">').concat(src ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>", '<button class="primary" type="submit">Enregistrer le devis</button></div>\n    </form>\n    <div class="dv-prev"><h2 style="margin:0">Aperçu</h2><div class="dv-scale" id="dv-scale"><div id="dv-doc"></div></div>\n      <div class="dv-exp"><button class="ghost" type="button" id="dv-full">Aperçu plein écran</button><button class="primary" type="button" id="dv-pdf">Télécharger en PDF</button><button class="ghost" type="button" id="dv-png">Télécharger en PNG</button></div></div>\n  </div>'));
   $("#sheet-body").classList.add("wide");
   const fOpts = (sel) => '<option value="">Ligne libre</option>' + [...UNIVERS, ...new Set(state.formules.map((f) => f.univers).filter((u) => !UNIVERS.includes(u)))].map((u) => {
     const fs = state.formules.filter((f) => f.univers === u && (f.actif !== false || f.id === sel)).sort((a, b) => {
@@ -1742,6 +1742,7 @@ function devisEditor(src, fromP, fid, cid) {
     d.acompte = N($("#dv-acp").value);
     d.notes = $("#dv-notes").value.trim();
     if ($("#dv-comp")) d.comparatif = $("#dv-comp").checked;
+    if (document.querySelector(".cad-box")) dvCadeauRead(d);
     d.conditions = $("#dv-cond").value.trim();
     d.signatureVia = $("#dv-via").value;
     d.envoiSignLe = $("#dv-envsig").value;
@@ -1859,6 +1860,7 @@ async function saveDevis(d) {
     const { tot } = dvTotal(d);
     const f0 = state.formules.find((x) => x.id === (d.lignes.find((l) => l.formuleId) || {}).formuleId);
     const pData = { clientId: d.clientId, clientNom: c.nom, formuleId: f0 ? f0.id : "", formuleNom: f0 ? f0.nom : ((_a = d.lignes[0]) == null ? void 0 : _a.libelle) || "Sur mesure", univers: f0 ? f0.univers : "Autre", montant: tot, date: d.debut || d.dateDevis };
+    pData.cadeau = d.cadeau && d.cadeau.etage ? { ...d.cadeau, pret: ((state.prestas.find((p) => p.id === d.prestaId) || {}).cadeau || {}).pret || "" } : null;
     if (d.signeLe) d.statut = "Accepté";
     if (d.statut === "En signature" && !d.envoiSignLe) d.envoiSignLe = iso();
     const MAP = { "Envoyé": "Devis envoyé", "En signature": "Devis envoyé", "Accepté": "Confirmée", "Refusé": "Perdue" };
@@ -1900,6 +1902,7 @@ async function saveDevis(d) {
       lienSigne: d.lienSigne || "",
       relanceLe: (state.devis.find((x) => x.id === d.id) || {}).relanceLe || "",
       comparatif: !!d.comparatif,
+      cadeau: d.cadeau && d.cadeau.etage ? d.cadeau : null,
       total: tot,
       prestaId
     };
@@ -1925,7 +1928,7 @@ function devisDocP1(d) {
   const periode = d.debut ? d.fin && d.fin !== d.debut ? "Du ".concat(fdate(d.debut), " au ").concat(fdate(d.fin)) : "Le ".concat(fdate(d.debut)) : "À définir ensemble";
   const br = (s) => esc(s).replace(/\n/g, "<br>");
   const lignes = (d.lignes || []).filter((l) => l.libelle || N(l.pu));
-  return '<div class="dvd">\n    <div class="dvd-top"><div><div class="dvd-brand">'.concat(esc((r.entreprise || "Only One").toUpperCase()), '</div><div class="dvd-tag">Vivez. Je m\'occupe du reste.</div></div>\n      <div class="dvd-title"><div class="dvd-h">Devis</div><div>N° ').concat(esc(d.numero), "</div><div>Établi le ").concat(fdate(d.dateDevis || iso()), "</div><div>Valable jusqu'au ").concat(fdate(valid), '</div></div></div>\n    <div class="dvd-parties">\n      <div><div class="dvd-lab">Prestataire</div><b>').concat(esc(r.entreprise), "</b><br>").concat(esc(r.dirigeant), " EI<br>").concat(r.adresse ? esc(r.adresse) + "<br>" : "").concat(esc(r.ville), "<br>SIRET ").concat(esc(r.siret), "<br>").concat(esc(r.tel), "<br>").concat(esc(r.email)).concat(r.site ? "<br>" + esc(r.site) : "", '</div>\n      <div class="dvd-client"><div class="dvd-lab">Client</div><b>').concat(esc(c.nom || "Nom du client"), "</b>").concat(c.adresse ? "<br>" + esc(c.adresse) : c.ville ? "<br>" + esc(c.ville) : "").concat(c.tel ? "<br>" + esc(c.tel) : "").concat(c.email ? "<br>" + esc(c.email) : "", '</div>\n    </div>\n    <div class="dvd-info"><div><span>Date</span>').concat(periode, "</div>").concat(d.lieu ? "<div><span>Lieu</span>".concat(esc(d.lieu), "</div>") : "").concat(N(d.personnes) ? "<div><span>Personnes</span>".concat(N(d.personnes), "</div>") : "", '</div>\n    <table class="dvd-t"><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>\n      ').concat(lignes.length ? lignes.map((l) => "<tr><td><b>".concat(esc(l.libelle || "Prestation"), "</b>").concat(l.description ? '<div class="dvd-desc">'.concat(br(l.description), "</div>") : "", dvExtra(l), "</td><td>").concat(String(N(l.qte)).replace(".", ","), "</td><td>").concat(eur2(l.pu), "</td><td>").concat(eur2(N(l.qte) * N(l.pu)), "</td></tr>")).join("") : '<tr><td colspan="4" style="color:#77706F">Ajoute une ligne pour voir le détail</td></tr>', '\n    </tbody></table>\n    <div class="dvd-sum">\n      ').concat(N(d.remise) ? "<div><span>Sous total</span><span>".concat(eur2(st), "</span></div><div><span>" + esc(dvRemLabel(d)) + "</span><span>").concat(eur2(dvRemise(d, st)), "</span></div>") : "", '\n      <div class="dvd-tot"><span>Total net</span><span>').concat(eur2(tot), '</span></div>\n      <div class="dvd-tva"><span>TVA non applicable, art. 293 B du CGI</span></div>\n      ').concat(N(d.acompte) && tot ? "<div><span>Acompte à la signature (".concat(N(d.acompte), " %)</span><span>").concat(eur2(acp), "</span></div><div><span>Solde</span><span>").concat(eur2(tot - acp), "</span></div>") : "", "\n    </div>\n    ").concat(hasVoy ? '<p class="dvd-note">Les montants correspondent aux honoraires de conciergerie. Transport, hébergement et activités sont réglés directement par le client auprès des prestataires.</p>' : "", "\n    ").concat(d.notes ? '<p class="dvd-note">'.concat(br(d.notes), "</p>") : "", '\n    <div class="dvd-cond"><div class="dvd-lab">Conditions</div>').concat(br(d.conditions || r.conditions)).concat(pro ? "<br>En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal et indemnité forfaitaire de 40 € pour frais de recouvrement." : "", '</div>\n    <div class="dvd-sign"><div><div class="dvd-lab">Le prestataire</div>').concat(esc(r.dirigeant), ", ").concat(esc(r.entreprise), '</div><div><div class="dvd-lab">Bon pour accord</div>Date et signature du client, précédées de la mention « Bon pour accord »<div class="dvd-box"></div></div></div>\n    <div class="dvd-foot">').concat(esc(r.entreprise), " · ").concat(esc(r.dirigeant), " EI · SIRET ").concat(esc(r.siret)).concat(r.site ? " · " + esc(r.site) : "", "</div>\n  </div>");
+  return '<div class="dvd">\n    <div class="dvd-top"><div><div class="dvd-brand">'.concat(esc((r.entreprise || "Only One").toUpperCase()), '</div><div class="dvd-tag">Vivez. Je m\'occupe du reste.</div></div>\n      <div class="dvd-title"><div class="dvd-h">Devis</div><div>N° ').concat(esc(d.numero), "</div><div>Établi le ").concat(fdate(d.dateDevis || iso()), "</div><div>Valable jusqu'au ").concat(fdate(valid), '</div></div></div>\n    <div class="dvd-parties">\n      <div><div class="dvd-lab">Prestataire</div><b>').concat(esc(r.entreprise), "</b><br>").concat(esc(r.dirigeant), " EI<br>").concat(r.adresse ? esc(r.adresse) + "<br>" : "").concat(esc(r.ville), "<br>SIRET ").concat(esc(r.siret), "<br>").concat(esc(r.tel), "<br>").concat(esc(r.email)).concat(r.site ? "<br>" + esc(r.site) : "", '</div>\n      <div class="dvd-client"><div class="dvd-lab">Client</div><b>').concat(esc(c.nom || "Nom du client"), "</b>").concat(c.adresse ? "<br>" + esc(c.adresse) : c.ville ? "<br>" + esc(c.ville) : "").concat(c.tel ? "<br>" + esc(c.tel) : "").concat(c.email ? "<br>" + esc(c.email) : "", '</div>\n    </div>\n    <div class="dvd-info"><div><span>Date</span>').concat(periode, "</div>").concat(d.lieu ? "<div><span>Lieu</span>".concat(esc(d.lieu), "</div>") : "").concat(N(d.personnes) ? "<div><span>Personnes</span>".concat(N(d.personnes), "</div>") : "", '</div>\n    <table class="dvd-t"><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>\n      ').concat(lignes.length ? lignes.map((l) => "<tr><td><b>".concat(esc(l.libelle || "Prestation"), "</b>").concat(l.description ? '<div class="dvd-desc">'.concat(br(l.description), "</div>") : "", dvExtra(l), "</td><td>").concat(String(N(l.qte)).replace(".", ","), "</td><td>").concat(eur2(l.pu), "</td><td>").concat(eur2(N(l.qte) * N(l.pu)), "</td></tr>")).join("") : '<tr><td colspan="4" style="color:#77706F">Ajoute une ligne pour voir le détail</td></tr>', '\n    </tbody></table>\n    <div class="dvd-sum">\n      ').concat(N(d.remise) ? "<div><span>Sous total</span><span>".concat(eur2(st), "</span></div><div><span>" + esc(dvRemLabel(d)) + "</span><span>").concat(eur2(dvRemise(d, st)), "</span></div>") : "", '\n      <div class="dvd-tot"><span>Total net</span><span>').concat(eur2(tot), '</span></div>\n      <div class="dvd-tva"><span>TVA non applicable, art. 293 B du CGI</span></div>\n      ').concat(N(d.acompte) && tot ? "<div><span>Acompte à la signature (".concat(N(d.acompte), " %)</span><span>").concat(eur2(acp), "</span></div><div><span>Solde</span><span>").concat(eur2(tot - acp), "</span></div>") : "", "\n    </div>\n    ").concat(hasVoy ? '<p class="dvd-note">Les montants correspondent aux honoraires de conciergerie. Transport, hébergement et activités sont réglés directement par le client auprès des prestataires.</p>' : "", "\n    ").concat(dvCadeauHtml(d)).concat(d.notes ? '<p class="dvd-note">'.concat(br(d.notes), "</p>") : "", '\n    <div class="dvd-cond"><div class="dvd-lab">Conditions</div>').concat(br(d.conditions || r.conditions)).concat(pro ? "<br>En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal et indemnité forfaitaire de 40 € pour frais de recouvrement." : "", '</div>\n    <div class="dvd-sign"><div><div class="dvd-lab">Le prestataire</div>').concat(esc(r.dirigeant), ", ").concat(esc(r.entreprise), '</div><div><div class="dvd-lab">Bon pour accord</div>Date et signature du client, précédées de la mention « Bon pour accord »<div class="dvd-box"></div></div></div>\n    <div class="dvd-foot">').concat(esc(r.entreprise), " · ").concat(esc(r.dirigeant), " EI · SIRET ").concat(esc(r.siret)).concat(r.site ? " · " + esc(r.site) : "", "</div>\n  </div>");
 }
 function loadScript(src) {
   return new Promise((ok, ko) => {
@@ -3583,6 +3586,7 @@ function todayActions() {
   state.rdv.filter((r) => r.statut === "À relancer" && r.relance && r.relance <= t).forEach((r) => A.push({ tag: "Prospect", cls: r.relance < t ? "bad" : "warn", t: "Relancer " + r.nom, s: (r.action ? r.action + " · " : "") + (r.relance < t ? "prévu le " + fdate(r.relance) : "aujourd'hui"), btns: [["Ouvrir", "rdv", r.id, "p"]], o: 5 }));
   state.taches.filter((x) => !x.fait && x.echeance && x.echeance <= t).forEach((x) => A.push({ tag: "Tâche", cls: x.echeance < t ? "bad" : "warn", t: x.titre, s: x.echeance < t ? "En retard depuis le " + fdate(x.echeance) : "Aujourd'hui", btns: [["Fait", "taskdone", x.id, "p"]], o: 6 }));
   oxTodayItems().forEach((x) => A.push(x));
+  cadTodayItems().forEach((x) => A.push(x));
   retentionItems().forEach((x) => A.push(x));
   return A.sort((a, b) => a.o - b.o);
 }
@@ -3628,6 +3632,7 @@ async function doAct(k, id, btn) {
       await base.collection("factures").doc(factKey(num)).set({ numero: num, prestaId: id, clientNom: clientName(p), date: t, creeLe: t });
       return toast("Payée · facture " + num + " · pense à l'inscrire au livre des recettes");
     }
+    if (k.startsWith("cad")) return cadAct(k, id, btn);
     if (k.startsWith("ox")) return oxAct(k, id, btn);
     if (k === "presta") return prestaForm(P());
     if (k === "np") return ntSheet(NP());
@@ -5260,13 +5265,14 @@ function carteForm(c) {
     '<label>Montant (de 50 € à 1 200 €)<div class="tools gc-chips">' + chips + '</div><input id="c-mt" type="number" inputmode="numeric" min="' + C_MIN + '" max="' + C_MAX + '" step="1" value="' + esc(montant) + '"></label>' +
     '<div class="row2"><label>Valable jusqu\'au<input id="c-val" type="date" value="' + esc(c.validite || addDays(iso(), 365)) + '"></label>' +
     '<label>Statut<select id="c-st">' + opts(C_STATUTS, c.statut || "À régler") + "</select></label></div>" +
+    '<label class="check cad-chk"><input type="checkbox" id="c-coffret" ' + (c.coffret ? "checked" : "") + '> ' + GIFT_IC + 'Offrir le coffret premium remis en main propre (valeur 20 €)</label>' +
     '<label>Notes<textarea id="c-notes" rows="2" placeholder="Qui l\'a commandée, moyen de paiement, expérience choisie…">' + esc(c.notes) + "</textarea></label>" +
     '<p class="hint" id="c-err" hidden></p>' +
     '<div class="actions">' + (c.id ? '<button class="danger" type="button" id="c-del">Supprimer</button>' : "<span></span>") +
     '<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-s" type="button" id="c-dl">Télécharger en PNG</button><button class="primary" type="submit">' + (c.id ? "Enregistrer" : "Créer la carte") + "</button></span></div></form>");
   const val = () => ({
     prenom: $("#c-prenom").value.trim(), nom: $("#c-nom").value.trim(), entreprise: $("#c-ent").value.trim(), offertPar: $("#c-par").value.trim(),
-    montant: Math.round(Number($("#c-mt").value) || 0), validite: $("#c-val").value, statut: $("#c-st").value, notes: $("#c-notes").value.trim(),
+    montant: Math.round(Number($("#c-mt").value) || 0), validite: $("#c-val").value, statut: $("#c-st").value, notes: $("#c-notes").value.trim(), coffret: $("#c-coffret").checked,
     annee: nn.annee, num: nn.num
   });
   const check = (d) => !(d.prenom || d.nom || d.entreprise) ? "Indique au moins un nom, un prénom ou une entreprise." : !(d.montant >= C_MIN && d.montant <= C_MAX) ? "Le montant doit être compris entre 50 € et 1 200 €." : "";
@@ -6579,6 +6585,7 @@ function clientSheet(c) {
       if (nextD) facts.push(["Prochaine date", esc(nextD.label.replace(" de " + c.nom, "")) + " · " + fday(nextD.d)]);
       if (c.allergies) facts.push(["Allergies", esc(c.allergies)]);
       if (c.budget) facts.push(["Budget", esc(c.budget)]);
+      h += cadParrainInfo(c);
       h += '<div class="c3-facts">' + facts.map((f) => '<div class="ox-k"><span>' + f[0] + "</span><b>" + f[1] + "</b></div>").join("") + "</div>";
       if (dv.length || ab.length || ap.length) h += "<h2>En cours</h2>" + '<div class="list">' + dv.map((d) => '<button class="item" type="button" data-dvo="' + esc(d.id) + '"><span class="t">Devis ' + esc(d.numero) + '</span><span class="a">' + eur(d.total) + '</span><span class="m">' + esc(d.statut) + " · " + fdate(d.dateDevis) + '</span><span class="b"><span class="pill ' + (DV_CLASS[d.statut] || "") + '">' + esc(d.statut) + "</span></span></button>").join("") + ab.map((a) => '<button class="item" type="button" data-oxab="' + esc(a.id) + '"><span class="t">Abonnement ' + esc(a.formule) + '</span><span class="a">' + eur(oxAbMensuel(a)) + ' / mois</span><span class="m">' + (a.fin ? "Jusqu'au " + fdate(a.fin) : "") + '</span><span class="b"><span class="pill ' + (OX_ST_CLASS[a.statut] || "") + '">' + esc(a.statut) + "</span></span></button>").join("") + ap.map((a) => '<button class="item" type="button" data-oxap="' + esc(a.id) + '"><span class="t">Appli ' + esc(a.nom) + '</span><span class="a">' + (N(a.abonnement) ? eur(a.abonnement) + " / mois" : "") + '</span><span class="m">' + esc(a.url || "") + '</span><span class="b"><span class="pill ' + (OX_ST_CLASS[a.statut] || "") + '">' + esc(a.statut) + "</span></span></button>").join("") + "</div>";
       h += '<div class="c3-row"><button class="ghost" type="button" id="edit-c">Modifier la fiche</button><button class="primary" type="button" id="add-p">Nouvelle presta</button></div>';
@@ -6802,7 +6809,7 @@ function renderTarifs(v) {
   const others = list.filter((f) => !tiers.includes(f));
   const card = (f, big) => {
     const inc = (f.inclus || []).map(lcSplit);
-    return '<div role="button" tabindex="0" class="lc-card' + (f.badge ? " hot" : "") + (big ? "" : " sm") + '" data-f="' + esc(f.id) + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + '<span class="lc-nm">' + esc(f.nom) + '</span><span class="lc-px">' + priceLabel(f) + "</span>" + (N(f.prixSans) ? '<span class="lc-sans">' + eur(f.prixSans) + " sans engagement</span>" : "") + (f.note ? '<span class="lc-note">' + esc(f.note) + "</span>" : "") + (f.description ? '<span class="lc-ds">' + esc(f.description) + "</span>" : "") + (big && inc.length ? '<ul class="lc-inc">' + inc.map(([k, val]) => "<li><i>✓</i><span>" + esc(k) + (val ? " : <b>" + esc(val) + "</b>" : "") + "</span></li>").join("") + "</ul>" : "") + '<span class="lc-ft"><span>' + plural(use[f.id] || 0, "vente") + (ca[f.id] ? " · " + eur(ca[f.id]) : "") + '</span>' + (f.actif === false ? "" : '<button type="button" class="btn-s p" data-lcdv="' + esc(f.id) + '">Faire un devis</button>') + "</span></div>";
+    return '<div role="button" tabindex="0" class="lc-card' + (f.badge ? " hot" : "") + (big ? "" : " sm") + '" data-f="' + esc(f.id) + '">' + (f.badge ? '<span class="lc-badge">' + esc(f.badge) + "</span>" : "") + '<span class="lc-nm">' + esc(f.nom) + '</span><span class="lc-px">' + priceLabel(f) + "</span>" + (N(f.prixSans) ? '<span class="lc-sans">' + eur(f.prixSans) + " sans engagement</span>" : "") + (f.note ? '<span class="lc-note">' + esc(f.note) + "</span>" : "") + (f.description ? '<span class="lc-ds">' + esc(f.description) + "</span>" : "") + (f.cadeau ? '<span class="lc-gift">' + GIFT_IC + "<span>Cadeau possible : " + esc(f.cadeau) + (N(f.cadeauValeur) ? " <b>(valeur " + eur(f.cadeauValeur) + ")</b>" : "") + "</span></span>" : "") + (big && inc.length ? '<ul class="lc-inc">' + inc.map(([k, val]) => "<li><i>✓</i><span>" + esc(k) + (val ? " : <b>" + esc(val) + "</b>" : "") + "</span></li>").join("") + "</ul>" : "") + '<span class="lc-ft"><span>' + plural(use[f.id] || 0, "vente") + (ca[f.id] ? " · " + eur(ca[f.id]) : "") + '</span>' + (f.actif === false ? "" : '<button type="button" class="btn-s p" data-lcdv="' + esc(f.id) + '">Faire un devis</button>') + "</span></div>";
   };
   let comp = "";
   if (tiers.length >= 2) {
@@ -6831,13 +6838,13 @@ function renderTarifs(v) {
 function formuleForm(f) {
   f = f || {};
   const g = lcGroupe(f);
-  openSheet(head(f.id ? f.nom : "Nouvelle offre") + '<form id="f-formule" novalidate><div class="row2"><label>Nom<input id="lf-nom" value="' + esc(f.nom) + '" autocomplete="off"></label><label>Public<select id="lf-g">' + opts(LC_GROUPES, g) + '</select></label></div><div class="row2"><label>Prix (€)<input id="lf-prix" type="number" min="0" step="1" inputmode="numeric" value="' + esc(f.prix != null ? f.prix : "") + '"></label><label>Facturation<select id="lf-fact">' + opts(LC_FACT, f.facturation || "Forfait") + '</select></label></div><div class="row2"><label>Prix sans engagement (€)<input id="lf-sans" type="number" min="0" step="1" inputmode="numeric" value="' + esc(N(f.prixSans) || "") + '" placeholder="Facultatif"></label><label>Badge<input id="lf-badge" value="' + esc(f.badge) + '" placeholder="Recommandé, Le plus simple…"></label></div><div class="checks"><label class="check"><input id="lf-des" type="checkbox" ' + (f.des ? "checked" : "") + '> Prix de départ (affiche « dès »)</label><label class="check"><input id="lf-off" type="checkbox" ' + (f.offert ? "checked" : "") + '> Offerte</label><label class="check"><input id="lf-act" type="checkbox" ' + (f.actif === false ? "" : "checked") + '> Active</label></div><label>Petite note sous le prix<input id="lf-note" value="' + esc(f.note) + '" placeholder="Engagement 12 mois, achats refacturés…"></label><label>Description<textarea id="lf-desc" placeholder="Ce que vit le client, en deux phrases">' + esc(f.description) + '</textarea></label><label>Ce qui est inclus<textarea id="lf-inc" style="min-height:150px" placeholder="Une ligne par élément.&#10;Pour une valeur dans le comparatif : Présence sur site : 1 par mois">' + esc((f.inclus || []).join("\n")) + '</textarea></label><p class="hint">Les offres d\'un même public qui ont au moins trois éléments inclus apparaissent dans le comparatif. Écris le même libellé d\'une offre à l\'autre pour qu\'ils se retrouvent sur la même ligne.</p><label>Ordre d\'affichage<input id="lf-ord" type="number" min="1" value="' + esc(f.ordre != null ? f.ordre : 99) + '"></label><div class="actions">' + (f.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div></form>');
+  openSheet(head(f.id ? f.nom : "Nouvelle offre") + '<form id="f-formule" novalidate><div class="row2"><label>Nom<input id="lf-nom" value="' + esc(f.nom) + '" autocomplete="off"></label><label>Public<select id="lf-g">' + opts(LC_GROUPES, g) + '</select></label></div><div class="row2"><label>Prix (€)<input id="lf-prix" type="number" min="0" step="1" inputmode="numeric" value="' + esc(f.prix != null ? f.prix : "") + '"></label><label>Facturation<select id="lf-fact">' + opts(LC_FACT, f.facturation || "Forfait") + '</select></label></div><div class="row2"><label>Prix sans engagement (€)<input id="lf-sans" type="number" min="0" step="1" inputmode="numeric" value="' + esc(N(f.prixSans) || "") + '" placeholder="Facultatif"></label><label>Badge<input id="lf-badge" value="' + esc(f.badge) + '" placeholder="Recommandé, Le plus simple…"></label></div><div class="checks"><label class="check"><input id="lf-des" type="checkbox" ' + (f.des ? "checked" : "") + '> Prix de départ (affiche « dès »)</label><label class="check"><input id="lf-off" type="checkbox" ' + (f.offert ? "checked" : "") + '> Offerte</label><label class="check"><input id="lf-act" type="checkbox" ' + (f.actif === false ? "" : "checked") + '> Active</label></div><label>Petite note sous le prix<input id="lf-note" value="' + esc(f.note) + '" placeholder="Engagement 12 mois, achats refacturés…"></label><div class="row2"><label>Cadeau possible<input id="lf-cad" value="' + esc(f.cadeau || "") + '" placeholder="Ex : carte souvenir et crémant d\'Alsace" autocomplete="off"></label><label>Valeur du cadeau (€)<input id="lf-cadv" type="number" min="0" step="any" value="' + esc(f.cadeauValeur || "") + '"></label></div><label>Description<textarea id="lf-desc" placeholder="Ce que vit le client, en deux phrases">' + esc(f.description) + '</textarea></label><label>Ce qui est inclus<textarea id="lf-inc" style="min-height:150px" placeholder="Une ligne par élément.&#10;Pour une valeur dans le comparatif : Présence sur site : 1 par mois">' + esc((f.inclus || []).join("\n")) + '</textarea></label><p class="hint">Les offres d\'un même public qui ont au moins trois éléments inclus apparaissent dans le comparatif. Écris le même libellé d\'une offre à l\'autre pour qu\'ils se retrouvent sur la même ligne.</p><label>Ordre d\'affichage<input id="lf-ord" type="number" min="1" value="' + esc(f.ordre != null ? f.ordre : 99) + '"></label><div class="actions">' + (f.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>") + '<button class="primary" type="submit">Enregistrer</button></div></form>');
   $("#f-formule").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!formCheck($("#f-formule"), [need(!!$("#lf-nom").value.trim(), "#lf-nom", "le nom de l'offre")])) return;
     const gg = $("#lf-g").value;
     const [univers, sousPartie] = { Particuliers: ["Expériences", "Particuliers"], Voyages: ["Voyages", "Aucune"], Entreprises: ["Expériences", "Professionnels"], Communes: ["Expériences", "Communes et clubs"], Clubs: ["Expériences", "Communes et clubs"], Applis: ["Applis", "Aucune"], Options: ["Options", "Aucune"] }[gg];
-    const data = { ...oxKeep(f), nom: $("#lf-nom").value.trim(), groupe: gg, univers, sousPartie, prix: N($("#lf-prix").value), facturation: $("#lf-fact").value, prixSans: N($("#lf-sans").value), badge: $("#lf-badge").value.trim(), des: $("#lf-des").checked, offert: $("#lf-off").checked, actif: $("#lf-act").checked, note: $("#lf-note").value.trim(), description: $("#lf-desc").value.trim(), inclus: $("#lf-inc").value.split("\n").map((x) => x.trim()).filter(Boolean), ordre: N($("#lf-ord").value) || 99 };
+    const data = { ...oxKeep(f), nom: $("#lf-nom").value.trim(), groupe: gg, univers, sousPartie, prix: N($("#lf-prix").value), facturation: $("#lf-fact").value, prixSans: N($("#lf-sans").value), cadeau: $("#lf-cad").value.trim(), cadeauValeur: N($("#lf-cadv").value), badge: $("#lf-badge").value.trim(), des: $("#lf-des").checked, offert: $("#lf-off").checked, actif: $("#lf-act").checked, note: $("#lf-note").value.trim(), description: $("#lf-desc").value.trim(), inclus: $("#lf-inc").value.split("\n").map((x) => x.trim()).filter(Boolean), ordre: N($("#lf-ord").value) || 99 };
     state.lcg = gg;
     save("formules", f.id, data, f.id ? "Offre mise à jour" : "Offre ajoutée");
   });
@@ -6982,6 +6989,7 @@ function clientForm(c) {
     '<div data-cps="Entreprise Commune Club Appli" class="row2">' + cpIn("px-contact", "Interlocuteur", c.contact, "Prénom Nom") + cpIn("px-fonction", "Fonction", c.fonction, "Dirigeant, RH, maire, président…") + "</div>" +
     '<div class="row2">' + cpIn("c-tel", "Téléphone", c.tel, "06 00 00 00 00", "tel") + cpIn("c-email", "Email", c.email, "nom@exemple.fr", "email") + "</div>" +
     '<div class="row2">' + cpIn("c-ville", "Ville", c.ville, "Haguenau") + '<label>Comment il t\'a connu<select id="c-source"><option value="">Choisir</option>' + opts(SOURCES, c.source) + "</select></label></div>" +
+    '<label>Recommandé par (parrainage)<select id="c-parrain"><option value="">Personne</option>' + state.clients.filter((x) => x.id !== c.id).sort((x, y) => (x.nom || "").localeCompare(y.nom || "", "fr")).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === c.parrainId ? " selected" : "") + ">" + esc(x.nom) + "</option>").join("") + "</select></label>" +
     cpIn("c-adr", "Adresse postale (pour les devis)", c.adresse, "12 rue des Vergers, 67500 Haguenau") +
     sec("Entreprise", "L'entreprise", '<div class="row2">' + cpIn("cx-eff", "Nombre de salariés", c.effectif, "25", "number") + cpIn("px-secteur", "Secteur", c.secteur, "Garage, cabinet, industrie…") + '</div><p class="hint" id="cp-tier"></p>' + cpIn("px-siret", "SIRET", c.siret, "Pour les devis et factures") + '<label>Ce qui l\'intéresse</label>' + cpChecks("besoins", ["Permanence sur site", "Conciergerie des salariés", "Salarié du mois", "Sorties et soirées", "Séminaire", "Cadeaux d'affaires", "Accueil de clients", "Appli interne"], c.besoins)) +
     sec("Commune", "La commune", '<div class="row2">' + cpIn("px-pop", "Habitants", c.population, "3 800", "number") + cpIn("px-vote", "Vote du budget", c.voteBudget, "Mars") + '</div><label>Ce qui l\'intéresse</label>' + cpChecks("besoins", ["Sortie des aînés", "Sortie des jeunes", "Voyage ou séjour", "Réception ou vœux", "Fête locale", "Jumelage", "Pack annuel"], c.besoins)) +
@@ -7048,7 +7056,7 @@ function clientForm(c) {
     const data = {
       ...oxKeep(c),
       profil: cur,
-      nom: g("c-nom"), type, source: g("c-source"), tel: g("c-tel"), ville: g("c-ville"), adresse: g("c-adr"), email: g("c-email"),
+      nom: g("c-nom"), type, source: g("c-source"), parrainId: g("c-parrain"), tel: g("c-tel"), ville: g("c-ville"), adresse: g("c-adr"), email: g("c-email"),
       contact: g("px-contact"), fonction: g("px-fonction"),
       effectif: N(g("cx-eff")) || "", secteur: g("px-secteur"), siret: g("px-siret"),
       population: N(g("px-pop")) || "", voteBudget: g("px-vote"),
@@ -7634,6 +7642,95 @@ function caConsignes() {
     e.preventDefault();
     try { await base.collection("reglages").doc("main").update({ reseauxConsignes: $("#cs-tx").value.trim(), reseauxVolume: N($("#cs-n").value) || 7, reseauxReels: N($("#cs-r").value), reseauxPause: $("#cs-p").checked }); closeSheet(); toast("Consignes enregistrées"); } catch (err) { toast(errMsg(err)); }
   });
+}
+
+// ===== Cadeaux : cadeau de l'offre (étage 1) et cadeaux fidélité (étage 2), au choix sur chaque devis =====
+const GIFT_IC = '<svg class="gi" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/></svg>';
+const CAD_E2 = [
+  ["mystere", "Cadeau mystère", "Et une surprise que je garde secrète", 0],
+  ["fidelite", "Fidélité (3e expérience)", "Pour votre 3e expérience, une surprise vous attend", 0],
+  ["parrainage", "Parrainage", "Merci pour votre recommandation : une Parenthèse vous est offerte", 140],
+  ["libre", "Autre cadeau", "", 0],
+];
+const cadF0 = (d) => state.formules.find((x) => x.id === ((d.lignes || []).find((l) => l.formuleId && (state.formules.find((f) => f.id === l.formuleId) || {}).cadeau) || {}).formuleId);
+
+function dvCadeauField(d) {
+  const c = d.cadeau || {}, et = c.etage || "", f = cadF0(d);
+  const e2 = CAD_E2.map((x) => '<option value="' + x[0] + '"' + (c.type === x[0] ? " selected" : "") + ">" + x[1] + "</option>").join("");
+  return '<fieldset class="cad-box"><legend>' + GIFT_IC + "Cadeau pour ce client</legend>" +
+    '<div class="seg cad-seg">' + [["", "Aucun"], ["offre", "Cadeau de l'offre"], ["fidelite", "Fidélité"]].map((x) => '<label><input type="radio" name="dv-cadet" value="' + x[0] + '"' + (et === x[0] ? " checked" : "") + "><span>" + x[1] + "</span></label>").join("") + "</div>" +
+    '<div class="cad-e2" ' + (et === "fidelite" ? "" : "hidden") + '><label>Type<select id="dv-cadtype">' + e2 + "</select></label></div>" +
+    '<div class="cad-txt" ' + (et ? "" : "hidden") + '><div class="row2"><label>Ce qui est offert<input id="dv-cadtx" value="' + esc(c.texte || "") + '" autocomplete="off"></label><label>Valeur affichée (€)<input id="dv-cadv" type="number" min="0" step="any" value="' + esc(c.valeur || "") + '"></label></div>' +
+    '<p class="hint" id="dv-cadhint">' + (et === "offre" && !f ? "Aucune offre de ce devis n'a de cadeau prévu : écris le cadeau ici, ou ajoute le sur La Carte." : "Apparaît sur le devis avec sa valeur. Le jour venu, l'appli te rappelle de le préparer.") + "</p></div></fieldset>";
+}
+function dvCadeauRead(d) {
+  const r = document.querySelector('input[name="dv-cadet"]:checked'), et = r ? r.value : "";
+  const prev = d.cadeau || {};
+  const box = document.querySelector(".cad-box");
+  if (!et) { d.cadeau = null; if (box) { box.querySelector(".cad-e2").hidden = true; box.querySelector(".cad-txt").hidden = true; } return; }
+  let type = et === "offre" ? "offre" : ($("#dv-cadtype") || {}).value || "mystere";
+  let texte = $("#dv-cadtx").value.trim(), valeur = N($("#dv-cadv").value);
+  // Quand on change d'étage ou de type, on propose le texte et la valeur par défaut
+  if (prev.etage !== et || prev.type !== type || !texte) {
+    if (type === "offre") { const f = cadF0(d); texte = f ? f.cadeau : texte; valeur = f ? N(f.cadeauValeur) : valeur; }
+    else { const x = CAD_E2.find((y) => y[0] === type); if (x && (x[2] || prev.type !== type)) { texte = x[2]; valeur = x[3]; } }
+    $("#dv-cadtx").value = texte;
+    $("#dv-cadv").value = valeur || "";
+  }
+  d.cadeau = { etage: et, type, texte, valeur, pret: prev.pret || "" };
+  if (box) { box.querySelector(".cad-e2").hidden = et !== "fidelite"; box.querySelector(".cad-txt").hidden = false; }
+  const h = $("#dv-cadhint");
+  if (h) h.textContent = et === "offre" && !cadF0(d) ? "Aucune offre de ce devis n'a de cadeau prévu : écris le cadeau ici, ou ajoute le sur La Carte." : "Apparaît sur le devis avec sa valeur. Le jour venu, l'appli te rappelle de le préparer.";
+}
+function dvCadeauHtml(d) {
+  const c = d.cadeau;
+  if (!c || !c.etage || !c.texte) return "";
+  const { tot } = dvTotal(d), v = N(c.valeur);
+  return '<div class="dvd-gift"><div class="gl">' + GIFT_IC + '</div><div><div class="dvd-lab">Offert</div><div class="gt">' + esc(c.texte) + (v ? ' <span class="gv">valeur ' + eur(v) + "</span>" : "") + "</div>" +
+    (v && tot ? '<div class="gs">Valeur totale de votre devis : ' + eur(tot + v) + ", vous réglez " + eur(tot) + ".</div>" : "") + "</div></div>";
+}
+
+// ---------- Étage 2 : rappels dans À traiter ----------
+function cadTodayItems() {
+  const t = iso(), A = [];
+  // Cadeau à préparer avant la presta
+  state.prestas.filter((p) => p.cadeau && p.cadeau.etage && !p.cadeau.pret && SIGNE.includes(p.statut) && p.date && daysBetween(t, p.date) <= 3 && daysBetween(t, p.date) >= -1).forEach((p) => A.push({
+    tag: "Cadeau", cls: p.date <= t ? "bad" : "warn", t: "Prépare le cadeau de " + clientName(p), s: p.cadeau.texte + " · " + formuleName(p) + " " + (p.date === t ? "aujourd'hui" : "le " + fdate(p.date)), btns: [["C'est prêt", "cadready", p.id, "p"]],
+  }));
+  // Parrainage : le filleul a signé, le parrain reçoit sa Parenthèse
+  state.clients.filter((c) => c.parrainId && !c.parrainCadeau).forEach((c) => {
+    const ok = state.prestas.some((p) => (p.clientId === c.id) && SIGNE.includes(p.statut) && N(p.montant) > 0);
+    const par = state.clients.find((x) => x.id === c.parrainId);
+    if (ok && par) A.push({ tag: "Parrainage", cls: "good", t: "Offre une Parenthèse à " + par.nom, s: c.nom + ", qu'il t'a recommandé, a signé. Préviens le avec un petit mot.", btns: [["Créer la Parenthèse offerte", "cadpar", c.id, "p"], ["Déjà fait", "cadpardone", c.id]] });
+  });
+  // 3e expérience
+  state.clients.filter((c) => !c.fidelite3).forEach((c) => {
+    const ps = state.prestas.filter((p) => p.clientId === c.id && SIGNE.includes(p.statut) && N(p.montant) > 0);
+    if (ps.length >= 3) A.push({ tag: "Fidélité", cls: "good", t: "3e expérience de " + c.nom + " : prévois une surprise", s: "Un geste qui marque, sans le dire à l'avance. Note ton idée dans sa fiche.", btns: [["C'est noté", "cadfid", c.id, "p"], ["Voir la fiche", "cadfiche", c.id]] });
+  });
+  return A;
+}
+async function cadAct(k, id) {
+  try {
+    if (k === "cadready") { const p = state.prestas.find((x) => x.id === id); await base.collection("prestas").doc(id).update({ cadeau: { ...(p.cadeau || {}), pret: iso() } }); return toast("Cadeau prêt"); }
+    if (k === "cadfid") { await base.collection("clients").doc(id).update({ fidelite3: iso() }); return toast("Noté"); }
+    if (k === "cadfiche") { const c = state.clients.find((x) => x.id === id); return c && clientSheet(c); }
+    if (k === "cadpardone") { await base.collection("clients").doc(id).update({ parrainCadeau: iso() }); return toast("Noté"); }
+    if (k === "cadpar") {
+      const fil = state.clients.find((x) => x.id === id), par = fil && state.clients.find((x) => x.id === fil.parrainId);
+      if (!par) return;
+      const f = state.formules.find((x) => x.id === "exp-parenthese") || state.formules.find((x) => /parenth/i.test(x.nom || ""));
+      await base.collection("prestas").add({ clientId: par.id, clientNom: par.nom, formuleId: f ? f.id : "", formuleNom: f ? f.nom : "Parenthèse", univers: f ? f.univers : "Expériences", montant: 0, statut: "Confirmée", date: "", relance: "", paiementDate: "", moyen: "", facture: "", heures: 0, frais: 0, note: "", avisDemande: false, notes: "Offerte : parrainage de " + fil.nom, cadeau: { etage: "fidelite", type: "parrainage", texte: "Parenthèse offerte pour le parrainage de " + fil.nom, valeur: f ? N(f.prix) : 140 }, creeLe: iso() });
+      await base.collection("clients").doc(id).update({ parrainCadeau: iso() });
+      return toast("Parenthèse offerte créée pour " + par.nom + " : fixe la date avec lui");
+    }
+  } catch (e) { toast(errMsg(e)); }
+}
+// Fiche client : qui il a parrainé, qui l'a recommandé
+function cadParrainInfo(c) {
+  const fil = state.clients.filter((x) => x.parrainId === c.id), par = c.parrainId && state.clients.find((x) => x.id === c.parrainId);
+  if (!fil.length && !par) return "";
+  return '<p class="hint cad-par">' + GIFT_IC + [par ? "Recommandé par " + esc(par.nom) : "", fil.length ? "A recommandé " + fil.map((x) => esc(x.nom)).join(", ") : ""].filter(Boolean).join(" · ") + "</p>";
 }
 
 
@@ -8801,6 +8898,26 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .ca-rep .tx{margin:8px 0;font-size:14px;line-height:1.45}
 .ca-rep .ft{display:flex;justify-content:space-between;align-items:center;gap:8px}.ca-rep .ft span:last-child{display:flex;gap:6px}
 .ca-rapport{display:grid;gap:12px}.ca-rf h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.ca-rf p{margin:0;line-height:1.5}
+/* ===== Cadeaux ===== */
+.gi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;vertical-align:-3px}
+.lc-gift{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;color:var(--sk-brass,#A97A2F);background:color-mix(in srgb,var(--sk-brass,#A97A2F) 9%,transparent);border-radius:8px;padding:7px 10px;margin-top:6px}
+.lc-gift b{font-weight:600}
+.cad-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:10px 0;display:grid;gap:8px}
+.cad-box legend{display:flex;gap:6px;align-items:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 6px}
+.cad-seg{display:flex;flex-wrap:wrap;gap:6px}
+.cad-seg label{display:inline-flex;margin:0}
+.cad-seg input{position:absolute;opacity:0;pointer-events:none}
+.cad-seg span{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13.5px;cursor:pointer;background:var(--surface)}
+.cad-seg input:checked+span{background:var(--gold);border-color:var(--gold);color:#fff}
+@media (prefers-color-scheme:dark){html.sk:not([data-theme="light"]) .cad-seg input:checked+span{color:#2A0D17}}
+.cad-seg input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.cad-par{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.cad-chk{display:flex;gap:8px;align-items:center}
+.dvd-gift{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid #DCC6A8;background:#FBF6EE;border-radius:8px;padding:10px 12px;margin:12px 0}
+.dvd-gift .gl{width:34px;height:34px;border-radius:50%;background:#5C1A2E;color:#DCC6A8;display:grid;place-items:center}
+.dvd-gift .gl .gi{width:18px;height:18px}
+.dvd-gift .gt{font-weight:600;color:#1E1E1E}.dvd-gift .gv{font-weight:500;color:#A97A2F;white-space:nowrap}
+.dvd-gift .gs{font-size:.92em;color:#5C1A2E;margin-top:3px}
 </style>
 </body>
 </html>

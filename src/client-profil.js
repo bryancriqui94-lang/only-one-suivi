@@ -31,6 +31,7 @@ function clientForm(c) {
     '<div data-cps="Entreprise Commune Club Appli" class="row2">' + cpIn("px-contact", "Interlocuteur", c.contact, "Prénom Nom") + cpIn("px-fonction", "Fonction", c.fonction, "Dirigeant, RH, maire, président…") + "</div>" +
     '<div class="row2">' + cpIn("c-tel", "Téléphone", c.tel, "06 00 00 00 00", "tel") + cpIn("c-email", "Email", c.email, "nom@exemple.fr", "email") + "</div>" +
     '<div class="row2">' + cpIn("c-ville", "Ville", c.ville, "Haguenau") + '<label>Comment il t\'a connu<select id="c-source"><option value="">Choisir</option>' + opts(SOURCES, c.source) + "</select></label></div>" +
+    '<label>Recommandé par (parrainage)<select id="c-parrain"><option value="">Personne</option>' + state.clients.filter((x) => x.id !== c.id).sort((x, y) => (x.nom || "").localeCompare(y.nom || "", "fr")).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === c.parrainId ? " selected" : "") + ">" + esc(x.nom) + "</option>").join("") + "</select></label>" +
     cpIn("c-adr", "Adresse postale (pour les devis)", c.adresse, "12 rue des Vergers, 67500 Haguenau") +
     sec("Entreprise", "L'entreprise", '<div class="row2">' + cpIn("cx-eff", "Nombre de salariés", c.effectif, "25", "number") + cpIn("px-secteur", "Secteur", c.secteur, "Garage, cabinet, industrie…") + '</div><p class="hint" id="cp-tier"></p>' + cpIn("px-siret", "SIRET", c.siret, "Pour les devis et factures") + '<label>Ce qui l\'intéresse</label>' + cpChecks("besoins", ["Permanence sur site", "Conciergerie des salariés", "Salarié du mois", "Sorties et soirées", "Séminaire", "Cadeaux d'affaires", "Accueil de clients", "Appli interne"], c.besoins)) +
     sec("Commune", "La commune", '<div class="row2">' + cpIn("px-pop", "Habitants", c.population, "3 800", "number") + cpIn("px-vote", "Vote du budget", c.voteBudget, "Mars") + '</div><label>Ce qui l\'intéresse</label>' + cpChecks("besoins", ["Sortie des aînés", "Sortie des jeunes", "Voyage ou séjour", "Réception ou vœux", "Fête locale", "Jumelage", "Pack annuel"], c.besoins)) +
@@ -97,7 +98,7 @@ function clientForm(c) {
     const data = {
       ...oxKeep(c),
       profil: cur,
-      nom: g("c-nom"), type, source: g("c-source"), tel: g("c-tel"), ville: g("c-ville"), adresse: g("c-adr"), email: g("c-email"),
+      nom: g("c-nom"), type, source: g("c-source"), parrainId: g("c-parrain"), tel: g("c-tel"), ville: g("c-ville"), adresse: g("c-adr"), email: g("c-email"),
       contact: g("px-contact"), fonction: g("px-fonction"),
       effectif: N(g("cx-eff")) || "", secteur: g("px-secteur"), siret: g("px-siret"),
       population: N(g("px-pop")) || "", voteBudget: g("px-vote"),

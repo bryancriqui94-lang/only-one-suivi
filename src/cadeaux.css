@@ -1,0 +1,20 @@
+/* ===== Cadeaux ===== */
+.gi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;vertical-align:-3px}
+.lc-gift{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;color:var(--sk-brass,#A97A2F);background:color-mix(in srgb,var(--sk-brass,#A97A2F) 9%,transparent);border-radius:8px;padding:7px 10px;margin-top:6px}
+.lc-gift b{font-weight:600}
+.cad-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px 4px;margin:10px 0;display:grid;gap:8px}
+.cad-box legend{display:flex;gap:6px;align-items:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 6px}
+.cad-seg{display:flex;flex-wrap:wrap;gap:6px}
+.cad-seg label{display:inline-flex;margin:0}
+.cad-seg input{position:absolute;opacity:0;pointer-events:none}
+.cad-seg span{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13.5px;cursor:pointer;background:var(--surface)}
+.cad-seg input:checked+span{background:var(--gold);border-color:var(--gold);color:#fff}
+@media (prefers-color-scheme:dark){html.sk:not([data-theme="light"]) .cad-seg input:checked+span{color:#2A0D17}}
+.cad-seg input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.cad-par{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.cad-chk{display:flex;gap:8px;align-items:center}
+.dvd-gift{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid #DCC6A8;background:#FBF6EE;border-radius:8px;padding:10px 12px;margin:12px 0}
+.dvd-gift .gl{width:34px;height:34px;border-radius:50%;background:#5C1A2E;color:#DCC6A8;display:grid;place-items:center}
+.dvd-gift .gl .gi{width:18px;height:18px}
+.dvd-gift .gt{font-weight:600;color:#1E1E1E}.dvd-gift .gv{font-weight:500;color:#A97A2F;white-space:nowrap}
+.dvd-gift .gs{font-size:.92em;color:#5C1A2E;margin-top:3px}
