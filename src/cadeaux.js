@@ -55,7 +55,10 @@ function cadTodayItems() {
   state.clients.filter((c) => c.parrainId && !c.parrainCadeau).forEach((c) => {
     const ok = state.prestas.some((p) => (p.clientId === c.id) && SIGNE.includes(p.statut) && N(p.montant) > 0);
     const par = state.clients.find((x) => x.id === c.parrainId);
-    if (ok && par) A.push({ tag: "Parrainage", cls: "good", t: "Offre une Parenthèse à " + par.nom, s: c.nom + ", qu'il t'a recommandé, a signé. Préviens le avec un petit mot.", btns: [["Créer la Parenthèse offerte", "cadpar", c.id, "p"], ["Déjà fait", "cadpardone", c.id]] });
+    const pro = c.profil === "Entreprise" || (c.type === "Professionnel" && c.profil !== "Commune" && c.profil !== "Club");
+    if (ok && par) A.push(pro
+      ? { tag: "Parrainage", cls: "good", t: "Offre un mois d'abonnement à " + par.nom, s: c.nom + ", qu'il t'a recommandé, s'est abonné. Déduis le mois sur sa prochaine échéance et préviens le.", btns: [["C'est fait", "cadpardone", c.id, "p"]] }
+      : { tag: "Parrainage", cls: "good", t: "Offre une Parenthèse à " + par.nom, s: c.nom + ", qu'il t'a recommandé, a signé. Préviens le avec un petit mot.", btns: [["Créer la Parenthèse offerte", "cadpar", c.id, "p"], ["Déjà fait", "cadpardone", c.id]] });
   });
   // 3e expérience
   state.clients.filter((c) => !c.fidelite3).forEach((c) => {
@@ -85,4 +88,35 @@ function cadParrainInfo(c) {
   const fil = state.clients.filter((x) => x.parrainId === c.id), par = c.parrainId && state.clients.find((x) => x.id === c.parrainId);
   if (!fil.length && !par) return "";
   return '<p class="hint cad-par">' + GIFT_IC + [par ? "Recommandé par " + esc(par.nom) : "", fil.length ? "A recommandé " + fil.map((x) => esc(x.nom)).join(", ") : ""].filter(Boolean).join(" · ") + "</p>";
+}
+
+// ---------- Parrainage : mention en bas du devis ----------
+const PAR_DEF = "Partagez Only One. Recommandez moi à un proche : dès qu'il réserve son expérience ou son voyage, je vous offre une Parenthèse, et il reçoit un cadeau de bienvenue.";
+const PAR_DEF_PRO = "Recommandez Only One à une autre entreprise : dès qu'elle s'abonne, votre prochain mois vous est offert, et elle reçoit son kit de lancement.";
+function parKind(d) {
+  const gs = (d.lignes || []).map((l) => state.formules.find((f) => f.id === l.formuleId)).filter(Boolean).map((f) => lcGroupe(f));
+  if (gs.some((g) => g === "Particuliers" || g === "Voyages")) return "perso";
+  if (gs.some((g) => g === "Entreprises")) return "pro";
+  return "";
+}
+const parTexte = (k) => (k === "pro" ? R().parrainTextePro || PAR_DEF_PRO : R().parrainTexte || PAR_DEF);
+function dvParField(d) {
+  return '<label class="check cad-chk"><input type="checkbox" id="dv-par" ' + (d.parrainage === false ? "" : "checked") + "> " + GIFT_IC + 'Mention parrainage en bas du devis</label><p class="hint" id="dv-parhint" style="margin-top:-4px"></p>';
+}
+function dvParRead(d) {
+  const el = $("#dv-par");
+  if (el) d.parrainage = el.checked;
+  const h = $("#dv-parhint"), k = parKind(d);
+  if (h) h.textContent = !k ? "Pas de mention pour ce type d'offre (communes, clubs, applis, options)." : k === "pro" ? "Version entreprises : un mois offert au parrain." : "Version particuliers : une Parenthèse offerte au parrain.";
+  // Client recommandé : cadeau de bienvenue proposé d'office sur un nouveau devis
+  const c = state.clients.find((x) => x.id === d.clientId);
+  if (!d.id && !d._cadAuto && c && c.parrainId && !d.cadeau) {
+    const r = document.querySelector('input[name="dv-cadet"][value="offre"]');
+    if (r) { r.checked = true; d._cadAuto = true; dvCadeauRead(d); const hh = $("#dv-cadhint"); if (hh) hh.textContent = "Client recommandé : son cadeau de bienvenue est proposé d'office."; }
+  }
+}
+function dvParHtml(d) {
+  const k = parKind(d);
+  if (d.parrainage === false || !k) return "";
+  return '<div class="dvd-par"><span class="gl">' + GIFT_IC + "</span><span>" + esc(parTexte(k)) + "</span></div>";
 }

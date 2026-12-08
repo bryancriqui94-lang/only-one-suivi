@@ -18,3 +18,5 @@
 .dvd-gift .gl .gi{width:18px;height:18px}
 .dvd-gift .gt{font-weight:600;color:#1E1E1E}.dvd-gift .gv{font-weight:500;color:#A97A2F;white-space:nowrap}
 .dvd-gift .gs{font-size:.92em;color:#5C1A2E;margin-top:3px}
+.dvd-par{display:flex;gap:10px;align-items:center;border:1px dashed #C4A584;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:.95em;color:#5C1A2E;line-height:1.45}
+.dvd-par .gl{width:26px;height:26px;border-radius:50%;background:#F3E9DA;color:#5C1A2E;display:grid;place-items:center;flex:0 0 auto}
