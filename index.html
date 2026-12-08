@@ -31,9 +31,9 @@ html,body{margin:0;padding:0}
 .gc-prev img{display:block;width:100%;height:100%;object-fit:cover}
 .gc-chips{margin:6px 0 8px}
 </style>
-<script src="config.js?v=0812-1150"></script>
+<script src="config.js?v=0812-1155"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="0812-1150"</script><script src="shim.js?v=0812-1150"></script>
+<script>window.OO_VERSION="0812-1155"</script><script src="shim.js?v=0812-1155"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -6671,8 +6671,7 @@ function renderToday(v) {
   const day = fday(t);
   v.innerHTML = '<div class="sk-hello"><div><p class="sk-date">' + esc(day.charAt(0).toUpperCase() + day.slice(1)) + '</p><h1>Bonjour Bryan</h1></div><button type="button" class="dict sk-dict" id="dict-btn"><span class="di"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></span><span><b>Note rapide</b><small>Ton agent la range demain matin</small></span></button></div>' +
     '<div class="kpis sk-kpis">' + kpi("Encaissé ce mois", eur(enc), obj ? pct(enc / obj) + " de l'objectif mensuel" : "en " + new Date().toLocaleDateString("fr-FR", { month: "long" }), "accent") + kpi("À encaisser", eur(due), "prestas et échéances") + kpi("Revenu récurrent", eur(mrr), "par mois") + kpi("Devis en attente", eur(pipe), plural(state.devis.filter((d) => d.statut === "Envoyé" || d.statut === "En signature").length, "devis")) + kpi("Encaissé en " + y, eur(encY), N(r.objectifAnnuel) ? pct(encY / N(r.objectifAnnuel)) + " de l'objectif" : "") + "</div>" +
-    '<div class="sk-grid">' + card("À traiter", main.length ? main.map(alertRow).join("") : '<div class="sk-empty">Rien d\'urgent. C\'est le moment de prospecter ou de préparer tes prochaines expériences.</div>', { hint: main.length ? plural(main.length, "point") : "" }) + (fid.length ? card("Faire revenir tes clients", fid.map(alertRow).join(""), { hint: plural(fid.length, "idée") }) : card("Faire revenir tes clients", '<div class="sk-empty">Personne à relancer pour l\'instant.</div>')) + "</div>" +
-    '<div class="sk-grid">' + card("Ce qui arrive", tl, { hint: "14 prochains jours", right: '<button type="button" class="btn-s" data-goto="rdv">Tous les RDV</button>' }) + card("Encaissements des 6 derniers mois", chart, { right: '<button type="button" class="btn-s" data-goto="chiffres">Détail</button>' }) + "</div>" + reelsTodayBanner();
+    '<div class="sk-grid">' + card("À traiter", main.length ? main.map(alertRow).join("") : '<div class="sk-empty">Rien d\'urgent. C\'est le moment de prospecter ou de préparer tes prochaines expériences.</div>', { hint: main.length ? plural(main.length, "point") : "" }) + '<div class="sk-col">' + (fid.length ? card("Faire revenir tes clients", fid.map(alertRow).join(""), { hint: plural(fid.length, "idée") }) : card("Faire revenir tes clients", '<div class="sk-empty">Personne à relancer pour l\'instant.</div>')) + card("Ce qui arrive", tl, { hint: "14 prochains jours", right: '<button type="button" class="btn-s" data-goto="rdv">Tous les RDV</button>' }) + card("Encaissements des 6 derniers mois", chart, { right: '<button type="button" class="btn-s" data-goto="chiffres">Détail</button>' }) + "</div></div>" + reelsTodayBanner();
   $("#dict-btn").addEventListener("click", () => noteSheet());
   v.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", (e) => doAct(b.dataset.act, b.dataset.id, e.currentTarget)));
   bindOpeners(v);
@@ -7938,6 +7937,7 @@ html.sk .sk-dict b{color:var(--gold);font-size:15px}
 html.sk .sk-dict small{color:var(--muted)}
 html.sk .sk-dict .di{width:38px;height:38px}
 .sk-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.sk-col{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media(max-width:1000px){.sk-grid{grid-template-columns:1fr}}
 .sk-card{min-width:0}
 .sk-card>.hd{display:flex;align-items:center;gap:10px;padding:14px 16px 0;flex-wrap:wrap}
