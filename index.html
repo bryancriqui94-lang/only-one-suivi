@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1112-2330"</script><script src="shim.js?v=1112-2330"></script>
+<script>window.OO_VERSION="1212-1230"</script><script src="shim.js?v=1212-1230"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -7827,8 +7827,8 @@ function dvParHtml(d) {
         const first = !state.loaded[col];
         state.loaded[col] = true;
         render();
-        if (col === "rdv" && first) syncFromGcal();
-        if (col === "emails" && first && gmailSync.last) syncSent(gmailSync.last);
+        if (col === "rdv" && first && !window.OO_DEMO) syncFromGcal();
+        if (col === "emails" && first && gmailSync.last && !window.OO_DEMO) syncSent(gmailSync.last);
       },
       (e) => {
         state.loaded[col] = true;
@@ -7849,7 +7849,7 @@ function dvParHtml(d) {
   }, () => {
   });
   initNotion();
-  initGcal().then(() => initGmailSync());
+  if (!window.OO_DEMO) initGcal().then(() => initGmailSync());
   base.doc("reglages/main").onSnapshot((s) => {
     state.reglages = s.exists ? { ...DEF, ...s.data() } : { ...DEF };
     render();
@@ -8526,7 +8526,7 @@ button.item:active,.alert:active,.mt:active,.fcard:active,.exp:active,.xp:active
       if (!v || v === window.OO_VERSION) return;
       var k = "oo-rl-" + v;
       try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
-      location.replace(location.pathname + "?v=" + encodeURIComponent(v) + location.hash);
+      location.replace(location.pathname + "?" + (window.OO_DEMO ? "demo&" : "") + "v=" + encodeURIComponent(v) + location.hash);
     }).catch(function () {});
   }
   check();

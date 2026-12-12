@@ -7,6 +7,10 @@
   var cache = {}; // col -> Map(id -> data)
   var loaded = {}; // col -> Promise
   var channel = null;
+  /* Mode démo : ?demo dans l'adresse, données simulées dans une base à part */
+  var DEMO = /[?&]demo(=|&|$)/.test(location.search);
+  var TBL = DEMO ? "docs_demo" : "docs", MERGE = DEMO ? "docs_demo_merge" : "docs_merge";
+  window.OO_DEMO = DEMO;
 
   function newId() {
     var a = "abcdefghijklmnopqrstuvwxyz0123456789", s = "";
@@ -41,7 +45,7 @@
     loaded[col] = (async function () {
       var m = new Map(), from = 0, step = 1000;
       for (;;) {
-        var res = await sb.from("docs").select("id,data").eq("col", col).range(from, from + step - 1);
+        var res = await sb.from(TBL).select("id,data").eq("col", col).range(from, from + step - 1);
         if (res.error) { delete loaded[col]; throw errOf(res.error); }
         res.data.forEach(function (r) { m.set(r.id, r.data || {}); });
         if (res.data.length < step) break;
@@ -53,7 +57,7 @@
   }
   function ensureChannel() {
     if (channel) return;
-    channel = sb.channel("docs-all").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, function (p) {
+    channel = sb.channel(TBL + "-all").on("postgres_changes", { event: "*", schema: "public", table: TBL }, function (p) {
       var row = p.new && p.new.col ? p.new : p.old || {};
       var col = row.col, id = row.id;
       if (!col || !cache[col]) {
@@ -94,12 +98,12 @@
     return {
       id: id,
       set: async function (data) {
-        var res = await sb.from("docs").upsert({ col: col, id: id, data: data || {} }, { onConflict: "col,id" });
+        var res = await sb.from(TBL).upsert({ col: col, id: id, data: data || {} }, { onConflict: "col,id" });
         if (res.error) throw errOf(res.error);
         local(col, id, data || {});
       },
       update: async function (patch) {
-        var res = await sb.rpc("docs_merge", { p_col: col, p_id: id, p_patch: patch || {} });
+        var res = await sb.rpc(MERGE, { p_col: col, p_id: id, p_patch: patch || {} });
         if (res.error) throw errOf(res.error);
         var cur = (cache[col] && cache[col].get(id)) || {};
         var next = Object.assign({}, cur, patch);
@@ -107,12 +111,12 @@
         local(col, id, next);
       },
       delete: async function () {
-        var res = await sb.from("docs").delete().eq("col", col).eq("id", id);
+        var res = await sb.from(TBL).delete().eq("col", col).eq("id", id);
         if (res.error) throw errOf(res.error);
         local(col, id, null);
       },
       get: async function () {
-        var res = await sb.from("docs").select("data").eq("col", col).eq("id", id).maybeSingle();
+        var res = await sb.from(TBL).select("data").eq("col", col).eq("id", id).maybeSingle();
         if (res.error) throw errOf(res.error);
         var d = res.data && res.data.data;
         return { id: id, exists: !!d, data: function () { return d; } };
@@ -204,10 +208,72 @@
   }
   /* Première ouverture : base vide, on propose d'importer le fichier de données */
   async function openDb() {
-    var c = await sb.from("docs").select("id", { count: "exact", head: true });
-    if (!c.error && c.count === 0) return importScreen();
+    var c = await sb.from(TBL).select("id", { count: "exact", head: true });
+    if (!DEMO && !c.error && c.count === 0) return importScreen();
+    if (DEMO) {
+      demoBanner();
+      var k = await sb.from(TBL).select("id", { count: "exact", head: true }).eq("col", "clients");
+      if (!k.error && k.count === 0) return demoSeed();
+    }
     readyResolve(db);
   }
+  function demoBanner() {
+    var st = document.createElement("style");
+    st.textContent = "#oo-demo{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:9999;background:#B8925A;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 10px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.22);display:flex;gap:9px;align-items:center;white-space:nowrap;opacity:.95}#oo-demo a{color:#fff;text-decoration:underline;font-weight:500;letter-spacing:0}@media(min-width:900px){#oo-demo{bottom:16px;left:auto;right:16px}}";
+    document.head.appendChild(st);
+    var b = document.createElement("div");
+    b.id = "oo-demo";
+    b.innerHTML = "MODE DÉMO <a href=\"#\" id=\"oo-demo-rs\">Remettre à zéro</a><a href=\"" + location.pathname + "\">Quitter</a>";
+    document.body.appendChild(b);
+    document.getElementById("oo-demo-rs").addEventListener("click", function (e) {
+      e.preventDefault();
+      if (this.dataset.arm) return window.OO_DEMO_RESET();
+      this.dataset.arm = "1"; this.textContent = "Confirmer";
+      var me = this; setTimeout(function () { me.textContent = "Remettre à zéro"; delete me.dataset.arm; }, 4000);
+    });
+    document.title = "DÉMO · " + document.title;
+  }
+  /* Démo : charge la simulation (demo/seed.json), dates recalées sur aujourd'hui */
+  async function demoSeed(reset) {
+    var el = document.createElement("div");
+    el.id = "oo-login";
+    el.innerHTML = '<form novalidate><div class="oo-brand">ONLY <span>◆</span> ONE</div><div class="oo-sub">Mode démo</div><p id="oo-msg">Chargement de la simulation…</p></form>';
+    document.body.appendChild(el);
+    var m = document.getElementById("oo-msg");
+    try {
+      var r = await fetch("demo/seed.json?v=" + (window.OO_VERSION || ""), { cache: "no-store" });
+      var txt = await r.text(), j = JSON.parse(txt);
+      var g = new Date(j.generated + "T12:00:00"), now = new Date(); now.setHours(12, 0, 0, 0);
+      var shift = Math.round((now - g) / 864e5);
+      if (shift > 0) {
+        txt = txt.replace(/"(20\d\d-\d\d-\d\d)/g, function (all, d) {
+          var x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + shift);
+          return '"' + x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+        });
+        j = JSON.parse(txt);
+      }
+      var cols = j.collections || {}, rows = [];
+      Object.keys(cols).forEach(function (col) { Object.keys(cols[col]).forEach(function (id) { rows.push({ col: col, id: id, data: cols[col][id] }); }); });
+      if (reset) {
+        m.textContent = "Remise à zéro…";
+        var mine = Object.keys(cols).filter(function (c) { return c !== "reels"; });
+        var del = await sb.from(TBL).delete().in("col", mine);
+        if (del.error) throw del.error;
+        var del2 = await sb.from(TBL).delete().eq("col", "reels").like("id", "demo_%");
+        if (del2.error) throw del2.error;
+      }
+      for (var i = 0; i < rows.length; i += 300) {
+        m.textContent = "Chargement de la simulation… " + Math.round(100 * i / rows.length) + " %";
+        var u = await sb.from(TBL).upsert(rows.slice(i, i + 300), { onConflict: "col,id" });
+        if (u.error) throw u.error;
+      }
+      m.textContent = rows.length + " fiches simulées chargées.";
+      setTimeout(function () { reset ? location.reload() : (el.remove(), readyResolve(db)); }, 600);
+    } catch (e) {
+      m.textContent = "La démo n'a pas pu se charger : " + ((e && e.message) || e);
+    }
+  }
+  window.OO_DEMO_RESET = function () { if (DEMO) demoSeed(true); };
   function importScreen() {
     var el = document.createElement("div");
     el.id = "oo-login";
@@ -230,7 +296,7 @@
       if (!rows.length) { m.textContent = "Le fichier ne contient aucune donnée."; return; }
       for (var i = 0; i < rows.length; i += 200) {
         m.textContent = "Import en cours… " + Math.min(i + 200, rows.length) + " sur " + rows.length;
-        var r = await sb.from("docs").upsert(rows.slice(i, i + 200), { onConflict: "col,id" });
+        var r = await sb.from(TBL).upsert(rows.slice(i, i + 200), { onConflict: "col,id" });
         if (r.error) { m.textContent = "Erreur pendant l'import : " + r.error.message; return; }
       }
       m.textContent = rows.length + " fiches importées.";
