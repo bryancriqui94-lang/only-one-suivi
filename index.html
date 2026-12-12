@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1212-2015"</script><script src="shim.js?v=1212-2015"></script>
+<script>window.OO_VERSION="1212-2055"</script><script src="shim.js?v=1212-2055"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -3258,9 +3258,11 @@ function ntSheet(r) {
   var _a;
   if (!r) return;
   const back = () => ntSheet(ntAll().find((x) => x.id === r.id) || r);
-  openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(r.tel ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
+  openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(npEntInfo(r)).concat(r.tel ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
   const drb = $("#np-dr");
   if (drb) drb.addEventListener("click", () => draftSheet(r));
+  const opb = $("#np-pilote");
+  if (opb) opb.addEventListener("click", () => juriEditor({ tpl: "offre-pilote-entreprise", v: { "Nom de l'entreprise": r.nom }, clientNom: r.nom }));
   const npc = $("#np-conv");
   if (npc) npc.addEventListener("click", () => clientForm(clientFromSource(r)));
   const npe = $("#np-edit");
@@ -7804,7 +7806,7 @@ function dvParHtml(d) {
 function npOpen(k, def) { const o = window.__npOpen || {}; return k in o ? o[k] : def; }
 function npLim(k, def) { const o = window.__npLim || {}; return o[k] || def; }
 function npItem(r, tab, due) {
-  return '<button class="item" type="button" data-np="'.concat(esc(r.id), '"><span class="t">').concat(esc(r.nom), '</span><span class="b"><span class="pill ').concat(NP_CLASS[r.statut] || "", '">').concat(esc(r.statut), '</span></span><span class="m">').concat(esc(tab === "communes" ? [r.cp, r.interco, r.pop ? r.pop.toLocaleString("fr-FR") + " hab." : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), '</span><span class="b m ').concat(due(r) ? "late" : "", '">').concat(due(r) ? "Relance le " + fdate(r.relance) : r.email ? esc(r.email) : "Pas d'email", "</span></button>");
+  return '<button class="item" type="button" data-np="'.concat(esc(r.id), '"><span class="t">').concat(esc(r.nom), '</span><span class="b"><span class="pill ').concat(NP_CLASS[r.statut] || "", '">').concat(esc(r.statut), '</span></span><span class="m">').concat(esc(tab === "communes" ? [r.cp, r.interco, r.pop ? r.pop.toLocaleString("fr-FR") + " hab." : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville, r.effectif ? r.effectif + " sal." : ""].filter(Boolean).join(" · ")), '</span><span class="b m ').concat(due(r) ? "late" : "", '">').concat(due(r) ? "Relance le " + fdate(r.relance) : r.email ? esc(r.email) : "Pas d'email", "</span></button>");
 }
 function npGroupHtml(key, title, items, tab, due, open, sub, tone) {
   if (!items.length) return "";
@@ -7839,6 +7841,15 @@ function npGrouped(list, tab, due, st) {
     items.forEach((r) => used.add(r.id));
     return npGroupHtml(tab + "|" + k, t, items, tab, due, open, k === "new" || k === "fin" || items.length > 60 ? subOf : null, tone);
   }).join("");
+}
+
+/* Fiche prospect entreprise : effectif, chiffre d'affaires, dirigeant… renseignés par l'agent */
+function npEntInfo(r) {
+  if (r.kind === "communes") return "";
+  const L = [["Salariés", r.effectif], ["Chiffre d'affaires", r.ca ? r.ca + (r.caAnnee ? " (" + r.caAnnee + ")" : "") : ""], ["Activité", r.secteur], ["Dirigeant", [r.dirigeant, r.fonction].filter(Boolean).join(", ")], ["Création", r.creation], ["SIREN", r.siren], ["Adresse", r.adresse], ["Email", r.email]].filter((x) => x[1]);
+  const li = r.linkedin ? '<div><a href="' + esc(r.linkedin) + '" target="_blank" rel="noopener">Page LinkedIn</a></div>' : "";
+  const btn = r.categorie === "Entreprise" ? '<div><button class="ghost" type="button" id="np-pilote">Préparer l\'offre pilote</button></div>' : "";
+  return (L.length ? '<div class="np-ent">' + L.map(([k, v]) => '<div><span class="k">' + esc(k) + ' </span><span class="sel">' + esc(String(v)) + "</span></div>").join("") + "</div>" : "") + li + btn;
 }
 
 
@@ -9139,6 +9150,7 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .np-grp.np-off{opacity:.75}
 .np-subs .np-grp{margin:0 0 8px;border-radius:10px}
 .np-subs .np-grp>summary{padding:10px 12px}
+.np-ent{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:rgba(184,146,90,.08)}
 </style>
 </body>
 </html>
