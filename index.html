@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1212-2125"</script><script src="shim.js?v=1212-2125"></script>
+<script>window.OO_VERSION="1212-2140"</script><script src="shim.js?v=1212-2140"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -3073,7 +3073,7 @@ const NP_TYPES = ["Hôtel", "Chambres d hôtes / gîte", "Restaurant", "Entrepri
 function ntRow(r, kind) {
   const o = { kind, id: r.id, url: "", nom: r.nom || "", email: r.email || "", tel: r.tel || "", statut: r.statut || "À contacter", notes: r.notes || "", relance: r.relance || "", premier: r.premier || "", valide: !!r.valide, brouillon: r.brouillon || "", fil: r.fil || "", source: r.source || "", accroche: r.accroche || "", rdv_fixe: !!r.rdv_fixe, texte: r.texte || "", objet: r.objet || "" };
   if (kind === "communes") Object.assign(o, { structure: "Mairie de " + o.nom, categorie: "Commune", ville: o.nom, cp: r.cp || "", insee: r.insee || "", interco: r.interco || "", pop: N(r.pop), prio: r.prio || "" });
-  else Object.assign(o, { structure: o.nom, categorie: r.categorie || "Autre", ville: r.ville || "", site: r.site || "" });
+  else Object.assign(o, { structure: o.nom, categorie: r.categorie || "Autre", ville: r.ville || "", site: r.site || "", cp: r.cp || "", adresse: r.adresse || "", secteur: r.secteur || "", effectif: r.effectif || "", ca: r.ca || "", caAnnee: r.caAnnee || "", siren: r.siren || "", creation: r.creation || "", dirigeant: r.dirigeant || "", fonction: r.fonction || "", linkedin: r.linkedin || "", contacts: Array.isArray(r.contacts) ? r.contacts : [] });
   return o;
 }
 function initNotion() {
@@ -3259,7 +3259,7 @@ function ntSheet(r) {
   var _a;
   if (!r) return;
   const back = () => ntSheet(ntAll().find((x) => x.id === r.id) || r);
-  openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(npEntInfo(r)).concat(r.tel ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
+  openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(npEntInfo(r)).concat(r.tel && r.categorie !== "Entreprise" ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site && r.categorie !== "Entreprise" ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
   const drb = $("#np-dr");
   if (drb) drb.addEventListener("click", () => draftSheet(r));
   carnetBtn($("#f-np"), r.kind === "communes" ? { nom: r.contact || "", structure: "Mairie de " + r.nom, tel: r.tel || "", email: r.email || "", ville: r.nom, categorie: "Commune", source: "Prospection", notes: r.notes || "" } : { nom: r.dirigeant || r.contact || "", fonction: r.fonction || "", structure: r.nom, tel: r.tel || "", email: r.email || "", ville: r.ville || "", adresse: r.adresse || "", site: r.site || "", categorie: r.categorie === "Entreprise" ? "Entreprise" : r.categorie || "", source: "Prospection", notes: r.notes || "" });
@@ -7847,18 +7847,31 @@ function npGrouped(list, tab, due, st) {
 
 /* Fiche prospect entreprise : effectif, chiffre d'affaires, dirigeant… renseignés par l'agent */
 function npEntInfo(r) {
-  if (r.kind === "communes") return "";
-  const L = [["Salariés", r.effectif], ["Chiffre d'affaires", r.ca ? r.ca + (r.caAnnee ? " (" + r.caAnnee + ")" : "") : ""], ["Activité", r.secteur], ["Dirigeant", [r.dirigeant, r.fonction].filter(Boolean).join(", ")], ["Création", r.creation], ["SIREN", r.siren], ["Adresse", r.adresse], ["Email", r.email]].filter((x) => x[1]);
-  const LS = (q) => "https://www.linkedin.com/search/results/" + q;
-  const kw = (x) => encodeURIComponent(x);
-  const ppl = Array.isArray(r.contacts) ? r.contacts.filter((c) => c && (c.nom || c.linkedin)) : [];
-  const li = r.kind === "communes" ? "" : '<div class="np-li"><span class="k">LinkedIn </span>' + [
-    r.linkedin ? '<a href="' + esc(r.linkedin) + '" target="_blank" rel="noopener">Page de l\'entreprise</a>' : '<a href="' + LS("companies/?keywords=" + kw(r.nom)) + '" target="_blank" rel="noopener">Chercher l\'entreprise</a>',
-    r.dirigeant ? '<a href="' + LS("people/?keywords=" + kw(r.dirigeant + " " + r.nom)) + '" target="_blank" rel="noopener">Chercher ' + esc(r.dirigeant.split(" et ")[0]) + "</a>" : "",
-    '<a href="' + LS("people/?keywords=" + kw(r.nom + " ressources humaines")) + '" target="_blank" rel="noopener">Chercher les RH</a>'
-  ].filter(Boolean).join(" · ") + "</div>" + (ppl.length ? '<div class="np-ppl">' + ppl.map((c) => '<div><span class="sel">' + esc(c.nom || "") + "</span>" + (c.fonction ? ", " + esc(c.fonction) : "") + (c.linkedin ? ' · <a href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">profil LinkedIn</a>' : "") + "</div>").join("") + "</div>" : "");
-  const btn = r.categorie === "Entreprise" ? '<div><button class="ghost" type="button" id="np-pilote">Préparer l\'offre pilote</button></div>' : "";
-  return (L.length ? '<div class="np-ent">' + L.map(([k, v]) => '<div><span class="k">' + esc(k) + ' </span><span class="sel">' + esc(String(v)) + "</span></div>").join("") + "</div>" : "") + li + btn;
+  if (r.kind === "communes" || r.categorie !== "Entreprise") return "";
+  const e = esc, kw = encodeURIComponent, LS = (q) => "https://www.linkedin.com/search/results/" + q;
+  const tile = (k, v, sub) => v ? '<div class="ne-tile"><div class="ne-k">' + k + '</div><div class="ne-v">' + e(String(v)) + "</div>" + (sub ? '<div class="ne-s">' + e(sub) + "</div>" : "") + "</div>" : "";
+  const effM = String(r.effectif || "").match(/^([^(]*)\(([^)]*)\)/);
+  const tiles = tile("Salariés", effM ? effM[1].trim() : r.effectif, effM ? effM[2] : "") + tile("Chiffre d'affaires", r.ca, r.caAnnee ? "en " + r.caAnnee : "") + tile("Création", r.creation, r.creation && /^\d{4}$/.test(r.creation) ? new Date().getFullYear() - N(r.creation) + " ans" : "") + tile("SIREN", r.siren);
+  const telN = String(r.tel || "").replace(/[^\d+]/g, "");
+  const adr = [r.adresse, [r.cp, r.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const acts = [
+    r.tel ? '<a class="ne-btn" href="tel:' + e(telN) + '">Appeler · ' + e(r.tel) + "</a>" : "",
+    r.email ? '<a class="ne-btn" href="mailto:' + e(r.email) + '">' + e(r.email) + "</a>" : "",
+    r.site ? '<a class="ne-btn" href="' + e(r.site) + '" target="_blank" rel="noopener">Site</a>' : "",
+    adr ? '<a class="ne-btn" href="https://maps.apple.com/?q=' + kw(r.nom + ", " + adr) + '" target="_blank" rel="noopener">Itinéraire</a>' : ""
+  ].join("");
+  let ppl = (Array.isArray(r.contacts) ? r.contacts : []).filter((c) => c && c.nom);
+  if (!ppl.length && r.dirigeant) ppl = [{ nom: r.dirigeant, fonction: r.fonction || "Dirigeant" }];
+  const pplH = ppl.map((c) => '<div class="ne-p"><div class="ne-pa">' + e(c.nom.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()) + '</div><div class="ne-pt"><b>' + e(c.nom) + "</b>" + (c.fonction ? "<span>" + e(c.fonction) + "</span>" : "") + '</div><a class="ne-li" href="' + e(c.linkedin || LS("people/?keywords=" + kw(c.nom + " " + r.nom))) + '" target="_blank" rel="noopener">' + (c.linkedin ? "Profil LinkedIn" : "LinkedIn") + "</a></div>").join("");
+  const li = '<div class="ne-chips"><a href="' + e(r.linkedin || LS("companies/?keywords=" + kw(r.nom))) + '" target="_blank" rel="noopener">' + (r.linkedin ? "Page LinkedIn" : "L'entreprise sur LinkedIn") + '</a><a href="' + LS("people/?keywords=" + kw(r.nom + " ressources humaines")) + '" target="_blank" rel="noopener">Les RH sur LinkedIn</a></div>';
+  // notes : on sépare les sources et le « À appeler »
+  let notes = String(r.notes || ""), src = "";
+  const ms = notes.match(/\s*Sources?\s*:\s*([^\n]*)$/i);
+  if (ms) { src = ms[1].replace(/\.\s*$/, ""); notes = notes.slice(0, ms.index); }
+  notes = notes.replace(/\s*À appeler[^.\n]*\.?/gi, "").trim();
+  const sent = notes.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/).map((x) => x.trim()).filter(Boolean);
+  const notesH = sent.length ? '<div class="ne-notes"><div class="ne-h">À retenir</div><ul>' + sent.map((x) => "<li>" + e(x) + "</li>").join("") + "</ul>" + (src ? '<div class="ne-src">Sources : ' + e(src) + "</div>" : "") + "</div>" : "";
+  return '<div class="ne">' + (r.secteur ? '<div class="ne-sect">' + e(r.secteur) + "</div>" : "") + (adr ? '<div class="ne-adr">' + e(adr) + "</div>" : "") + (tiles ? '<div class="ne-tiles">' + tiles + "</div>" : "") + (acts ? '<div class="ne-acts">' + acts + "</div>" : "") + (pplH ? '<div class="ne-h">Interlocuteurs</div><div class="ne-ppl">' + pplH + "</div>" : "") + li + notesH + '<button class="primary ne-pil" type="button" id="np-pilote">Préparer l\'offre pilote</button></div>';
 }
 
 /* Carnet : on n'y met que des contacts validés, d'un geste depuis un prospect ou un RDV */
@@ -9176,6 +9189,29 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .np-li a{margin-right:2px}
 .np-ppl{display:grid;gap:4px;padding:8px 12px;border-left:3px solid #B8925A}
 .np-ent{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:rgba(184,146,90,.08)}
+
+/* Fiche prospect entreprise */
+.ne{display:grid;gap:12px;margin:4px 0 8px}
+.ne-sect{font-size:15px;font-weight:600}
+.ne-adr{font-size:13px;color:var(--muted);margin-top:-8px}
+.ne-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.ne-tile{background:var(--surface2,rgba(127,127,127,.08));border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ne-k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ne-v{font-size:17px;overflow-wrap:anywhere;font-weight:700;margin-top:3px;line-height:1.2}
+.ne-s{font-size:12px;color:var(--muted)}
+.ne-acts,.ne-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ne-btn,.ne-chips a{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;text-decoration:none;color:var(--gold,inherit);background:transparent}
+.ne-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ne-ppl{display:grid;gap:8px;margin-top:-4px}
+.ne-p{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.ne-pa{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--gold-wash,rgba(184,146,90,.15));color:var(--gold,#B8925A)}
+.ne-pt{display:grid;font-size:14px;line-height:1.3}.ne-pt span{font-size:12.5px;color:var(--muted)}
+.ne-li{font-size:12.5px;font-weight:600;color:var(--gold,inherit);text-decoration:none}
+.ne-notes{border-left:3px solid var(--gold,#B8925A);background:var(--gold-wash,rgba(184,146,90,.08));border-radius:0 12px 12px 0;padding:12px 14px}
+.ne-notes ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}
+.ne-src{margin-top:10px;font-size:11.5px;color:var(--muted)}
+.ne-pil{justify-self:start}
+#np-notes{min-height:120px}
 </style>
 </body>
 </html>
