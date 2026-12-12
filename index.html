@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1212-2110"</script><script src="shim.js?v=1212-2110"></script>
+<script>window.OO_VERSION="1212-2125"</script><script src="shim.js?v=1212-2125"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -7849,7 +7849,14 @@ function npGrouped(list, tab, due, st) {
 function npEntInfo(r) {
   if (r.kind === "communes") return "";
   const L = [["Salariés", r.effectif], ["Chiffre d'affaires", r.ca ? r.ca + (r.caAnnee ? " (" + r.caAnnee + ")" : "") : ""], ["Activité", r.secteur], ["Dirigeant", [r.dirigeant, r.fonction].filter(Boolean).join(", ")], ["Création", r.creation], ["SIREN", r.siren], ["Adresse", r.adresse], ["Email", r.email]].filter((x) => x[1]);
-  const li = r.linkedin ? '<div><a href="' + esc(r.linkedin) + '" target="_blank" rel="noopener">Page LinkedIn</a></div>' : "";
+  const LS = (q) => "https://www.linkedin.com/search/results/" + q;
+  const kw = (x) => encodeURIComponent(x);
+  const ppl = Array.isArray(r.contacts) ? r.contacts.filter((c) => c && (c.nom || c.linkedin)) : [];
+  const li = r.kind === "communes" ? "" : '<div class="np-li"><span class="k">LinkedIn </span>' + [
+    r.linkedin ? '<a href="' + esc(r.linkedin) + '" target="_blank" rel="noopener">Page de l\'entreprise</a>' : '<a href="' + LS("companies/?keywords=" + kw(r.nom)) + '" target="_blank" rel="noopener">Chercher l\'entreprise</a>',
+    r.dirigeant ? '<a href="' + LS("people/?keywords=" + kw(r.dirigeant + " " + r.nom)) + '" target="_blank" rel="noopener">Chercher ' + esc(r.dirigeant.split(" et ")[0]) + "</a>" : "",
+    '<a href="' + LS("people/?keywords=" + kw(r.nom + " ressources humaines")) + '" target="_blank" rel="noopener">Chercher les RH</a>'
+  ].filter(Boolean).join(" · ") + "</div>" + (ppl.length ? '<div class="np-ppl">' + ppl.map((c) => '<div><span class="sel">' + esc(c.nom || "") + "</span>" + (c.fonction ? ", " + esc(c.fonction) : "") + (c.linkedin ? ' · <a href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">profil LinkedIn</a>' : "") + "</div>").join("") + "</div>" : "");
   const btn = r.categorie === "Entreprise" ? '<div><button class="ghost" type="button" id="np-pilote">Préparer l\'offre pilote</button></div>' : "";
   return (L.length ? '<div class="np-ent">' + L.map(([k, v]) => '<div><span class="k">' + esc(k) + ' </span><span class="sel">' + esc(String(v)) + "</span></div>").join("") + "</div>" : "") + li + btn;
 }
@@ -9166,6 +9173,8 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .np-subs .np-grp{margin:0 0 8px;border-radius:10px}
 .np-subs .np-grp>summary{padding:10px 12px}
 .ct-carnet{margin:0 0 12px}
+.np-li a{margin-right:2px}
+.np-ppl{display:grid;gap:4px;padding:8px 12px;border-left:3px solid #B8925A}
 .np-ent{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:rgba(184,146,90,.08)}
 </style>
 </body>
