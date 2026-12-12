@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1212-2140"</script><script src="shim.js?v=1212-2140"></script>
+<script>window.OO_VERSION="1212-2150"</script><script src="shim.js?v=1212-2150"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -7849,9 +7849,15 @@ function npGrouped(list, tab, due, st) {
 function npEntInfo(r) {
   if (r.kind === "communes" || r.categorie !== "Entreprise") return "";
   const e = esc, kw = encodeURIComponent, LS = (q) => "https://www.linkedin.com/search/results/" + q;
-  const tile = (k, v, sub) => v ? '<div class="ne-tile"><div class="ne-k">' + k + '</div><div class="ne-v">' + e(String(v)) + "</div>" + (sub ? '<div class="ne-s">' + e(sub) + "</div>" : "") + "</div>" : "";
-  const effM = String(r.effectif || "").match(/^([^(]*)\(([^)]*)\)/);
-  const tiles = tile("Salariés", effM ? effM[1].trim() : r.effectif, effM ? effM[2] : "") + tile("Chiffre d'affaires", r.ca, r.caAnnee ? "en " + r.caAnnee : "") + tile("Création", r.creation, r.creation && /^\d{4}$/.test(r.creation) ? new Date().getFullYear() - N(r.creation) + " ans" : "") + tile("SIREN", r.siren);
+  const tile = (k, v, sub) => {
+    if (!v) return "";
+    v = String(v).trim();
+    const pm = v.match(/^([^(]*)\(([^)]*)\)\s*$/);
+    if (pm && pm[1].trim()) { v = pm[1].trim(); sub = [pm[2], sub].filter(Boolean).join(" · "); }
+    if (/^environ\s+/i.test(v)) { v = v.replace(/^environ\s+/i, ""); sub = ["estimation", sub].filter(Boolean).join(" · "); }
+    return '<div class="ne-tile"><div class="ne-k">' + k + '</div><div class="ne-v' + (v.length > 12 ? " ne-v-long" : "") + '">' + e(v) + "</div>" + (sub ? '<div class="ne-s">' + e(sub) + "</div>" : "") + "</div>";
+  };
+  const tiles = tile("Salariés", r.effectif) + tile("Chiffre d'affaires", r.ca, r.caAnnee ? "en " + r.caAnnee : "") + tile("Création", r.creation, r.creation && /^\d{4}$/.test(r.creation) ? new Date().getFullYear() - N(r.creation) + " ans" : "") + tile("SIREN", r.siren ? String(r.siren).replace(/\s+/g, "\u00a0") : "");
   const telN = String(r.tel || "").replace(/[^\d+]/g, "");
   const adr = [r.adresse, [r.cp, r.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const acts = [
@@ -9194,11 +9200,13 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .ne{display:grid;gap:12px;margin:4px 0 8px}
 .ne-sect{font-size:15px;font-weight:600}
 .ne-adr{font-size:13px;color:var(--muted);margin-top:-8px}
-.ne-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.ne-tile{background:var(--surface2,rgba(127,127,127,.08));border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.ne-k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.ne-v{font-size:17px;overflow-wrap:anywhere;font-weight:700;margin-top:3px;line-height:1.2}
-.ne-s{font-size:12px;color:var(--muted)}
+.ne-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:1500px){.ne-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ne-tile{background:var(--surface2,rgba(127,127,127,.08));border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:4px;min-height:92px}
+.ne-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ne-v{font-size:22px;font-weight:700;line-height:1.15;overflow-wrap:break-word}
+.ne-v-long{font-size:17px;line-height:1.3}
+.ne-s{font-size:12.5px;color:var(--muted);line-height:1.35;overflow-wrap:break-word}
 .ne-acts,.ne-chips{display:flex;flex-wrap:wrap;gap:8px}
 .ne-btn,.ne-chips a{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;text-decoration:none;color:var(--gold,inherit);background:transparent}
 .ne-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
