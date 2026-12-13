@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1212-2235"</script><script src="shim.js?v=1212-2235"></script>
+<script>window.OO_VERSION="1312-2215"</script><script src="shim.js?v=1312-2215"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -2547,6 +2547,7 @@ function contactForm(k) {
   const cats = [.../* @__PURE__ */ new Set(["Hôtel", "Restaurant", "Commune", "Club ou association", "Partenaire", "Prestataire", "Entreprise", ...allContacts().map((c) => c.categorie).filter(Boolean)])];
   const copyBtn = (val, lab) => val ? '<div class="dv-exp" style="align-items:center"><span class="sel" style="font-weight:500">'.concat(esc(val), '</span><button class="chip" type="button" data-copy="').concat(esc(val), '">Copier ').concat(lab, "</button></div>") : "";
   openSheet("".concat(head(k.id ? k.structure || k.nom : "Nouveau contact"), "\n  ").concat(k.id ? '<div class="cinfo">'.concat(copyBtn(k.tel, "le numéro")).concat(copyBtn(k.email, "l'email")).concat(copyBtn(k.adresse, "l'adresse"), "</div>").concat(mailHistory({ contactId: k.id }), '<div class="dv-exp" style="margin-bottom:14px">').concat(k.email ? '<button class="primary" type="button" id="k-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="k-ech">Noter un échange</button>').concat(k.clientId && state.clients.some((x) => x.id === k.clientId) ? '<button class="ghost" type="button" data-client="'.concat(esc(k.clientId), '">Voir la fiche client</button>') : '<button class="ghost" type="button" id="k-conv">Devenu client</button>', "</div>") : "", '\n  <form id="f-contact" novalidate>\n    <div class="row2"><label>Nom du contact<input id="k-nom" value="').concat(esc(k.nom), '" placeholder="Prénom Nom"></label><label>Structure<input id="k-struct" value="').concat(esc(k.structure), '" placeholder="Hôtel, mairie, club…"></label></div>\n    <div class="row2"><label>Catégorie<input id="k-cat" list="k-cats" value="').concat(esc(k.categorie), '" placeholder="Hôtel, Restaurant…"><datalist id="k-cats">').concat(cats.map((c) => '<option value="'.concat(esc(c), '">')).join(""), '</datalist></label><label>Fonction<input id="k-fonc" value="').concat(esc(k.fonction), '" placeholder="Directeur, réception…"></label></div>\n    <div class="row2"><label>Téléphone<input id="k-tel" type="tel" value="').concat(esc(k.tel), '"></label><label>Email<input id="k-mail" type="email" value="').concat(esc(k.email), '"></label></div>\n    <div id="k-dups"></div>\n    <label>Adresse<input id="k-adr" value="').concat(esc(k.adresse), '" placeholder="Numéro, rue, code postal"></label>\n    <div class="row2"><label>Ville<input id="k-ville" value="').concat(esc(k.ville), '"></label><label>Site<input id="k-site" value="').concat(esc(k.site), '" placeholder="facultatif"></label></div>\n    <label>Notes<textarea id="k-notes" placeholder="Facultatif">').concat(esc(k.notes), "</textarea></label>\n    ").concat(k.id ? '<button class="ghost" type="button" id="k-rdv" style="justify-self:start">Planifier un RDV avec ce contact</button>' : "", '\n    <div class="actions">').concat(k.id ? '<button class="danger" type="button" id="del-btn">Supprimer</button>' : "<span></span>", '<button class="primary" type="submit">Enregistrer</button></div>\n  </form>'));
+  if (k.id) cqMount("contact", k);
   $("#sheet-body").querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(b.dataset.copy);
@@ -3260,6 +3261,7 @@ function ntSheet(r) {
   if (!r) return;
   const back = () => ntSheet(ntAll().find((x) => x.id === r.id) || r);
   openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(npEntInfo(r)).concat(r.tel && r.categorie !== "Entreprise" ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site && r.categorie !== "Entreprise" ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
+  if (r.kind === "pros") cqMount("prospect", r);
   const drb = $("#np-dr");
   if (drb) drb.addEventListener("click", () => draftSheet(r));
   carnetBtn($("#f-np"), r.kind === "communes" ? { nom: r.contact || "", structure: "Mairie de " + r.nom, tel: r.tel || "", email: r.email || "", ville: r.nom, categorie: "Commune", source: "Prospection", notes: r.notes || "" } : { nom: r.dirigeant || r.contact || "", fonction: r.fonction || "", structure: r.nom, tel: r.tel || "", email: r.email || "", ville: r.ville || "", adresse: r.adresse || "", site: r.site || "", categorie: r.categorie === "Entreprise" ? "Entreprise" : r.categorie || "", source: "Prospection", notes: r.notes || "" });
@@ -4272,6 +4274,7 @@ function apporteurSheet(a) {
     '<div class="dv-exp" style="margin-bottom:14px"><button class="primary" type="button" id="aps-apt">Nouvel apport</button><button class="ghost" type="button" id="aps-edit">Modifier</button><button class="ghost" type="button" id="aps-ct">Préparer son contrat</button><button class="ghost" type="button" id="aps-fiche">Fiche barème</button><button class="ghost" type="button" id="aps-fpro">Fiche prospect pro</button><button class="ghost" type="button" id="aps-fpart">Fiche prospect particulier</button>' + (a.email ? '<a class="ghost" style="text-decoration:none" href="mailto:' + esc(a.email) + '">Écrire</a>' : "") + "</div>" +
     "<h2>Ses apports</h2>" + (aps.length ? '<div class="list" style="margin-bottom:14px">' + aps.map((x) => '<button class="item" type="button" data-sapt="' + esc(x.id) + '"><span class="t">' + esc(x.structure) + '</span><span class="b">' + aptPill(x.statut) + '</span><span class="m">' + esc(x.type || "") + " · déclaré le " + fdate(x.declareLe) + "</span></button>").join("") + "</div>" : '<p class="hint">Aucun apport pour l\'instant.</p>') +
     "<h2>Ses commissions</h2>" + (coms.length ? '<div class="list">' + coms.map((c) => '<div class="item"><span class="t">' + esc(c.nature) + (c.structure ? " · " + esc(c.structure) : "") + '</span><span class="a">' + eur2(c.montant) + '</span><span class="m">' + (c.statut === "Payée" ? "Payée le " + fdate(c.payeeLe) : c.statut === "À payer" ? "À verser avant le " + fdate(c.dueLe || addDays(c.creeLe || t, 30)) : c.statut) + '</span><span class="b">' + (c.statut === "À payer" ? '<button class="btn-s p" type="button" data-scpay="' + esc(c.id) + '">Payée</button>' : c.statut === "En attente d'encaissement" ? '<button class="btn-s" type="button" data-scenc="' + esc(c.id) + '">Client a payé</button>' : comPill(c.statut)) + "</span></div>").join("") + "</div>" : '<p class="hint">Aucune commission pour l\'instant.</p>'));
+  cqMount("apporteur", a);
   $("#aps-apt").addEventListener("click", () => apportForm({ apporteurId: a.id }));
   $("#aps-edit").addEventListener("click", () => apporteurForm(a));
   const juriV = { "Nom de l'apporteur": a.nom || "", "Adresse de l'apporteur": a.adresse || "", "SIRET de l'apporteur": a.siret || "", "Forme juridique de l'apporteur": a.societe || "", "Prime par rendez vous qualifié (€)": String(b.primeRdv), "Nombre maximum de rendez vous primés par mois": String(b.maxRdvMois), "Commission sur la première année (%)": String(b.commPct), "Forfait par convention commune (€)": String(b.forfaitCommune), "Forfait par contrat club (€)": String(b.forfaitClub), "Commission sur les prestations ponctuelles (%)": String(b.ponctPct), "Durée d'enregistrement d'un prospect (mois)": String(b.dureeMois), "Nom du client": a.nom || "" };
@@ -5847,6 +5850,7 @@ function ppForm(p) {
   p = p || {};
   const n = N(p.note);
   openSheet(head(p.id ? p.nom : "Nouveau prestataire") + '<form id="f-pp" novalidate><div class="row2"><label>Nom<input id="pp-n" value="' + esc(p.nom) + '" placeholder="Restaurant, hôtel, chauffeur…" autocomplete="off"></label><label>Catégorie<select id="pp-cat">' + opts(OX_PP_CATS, p.categorie || "Restaurant") + '</select></label></div><div class="row2"><label>Ville<input id="pp-v" value="' + esc(p.ville) + '"></label><label>Contact direct<input id="pp-ct" value="' + esc(p.contact) + '" placeholder="Prénom, fonction"></label></div><label>Adresse<input id="pp-adr" value="' + esc(p.adresse) + '" placeholder="Pour tes carnets de route"></label><div class="row2"><label>Téléphone<input id="pp-t" type="tel" value="' + esc(p.tel) + '"></label><label>Email<input id="pp-e" type="email" value="' + esc(p.email) + '"></label></div><label>Site<input id="pp-s" value="' + esc(p.site) + '"></label><label>Tarifs négociés<textarea id="pp-tar" style="min-height:60px" placeholder="Menu dégustation 85 € au lieu de 98 €, chambre 160 € hors saison…">' + esc(p.tarifs) + '</textarea></label><div class="row2"><label>Ta commission (%)<input id="pp-com" type="number" min="0" step="any" inputmode="decimal" value="' + esc(p.commission || "") + '"></label><label>Ta note<select id="pp-note"><option value="">Pas encore</option>' + [5, 4, 3, 2, 1].map((k) => '<option value="' + k + '" ' + (k === n ? "selected" : "") + ">" + "★".repeat(k) + "</option>").join("") + '</select></label></div><label>Notes<textarea id="pp-no" placeholder="Qualité, délais, à savoir avant de réserver…">' + esc(p.notes) + '</textarea></label><div class="actions">' + (p.id ? '<button class="danger" type="button" id="pp-del">Supprimer</button>' : "<span></span>") + '<span style="display:flex;gap:8px;flex-wrap:wrap">' + (p.tel ? '<a class="btn-s" href="tel:' + esc(String(p.tel).replace(/\s/g, "")) + '">Appeler</a>' : "") + '<button class="primary" type="submit">Enregistrer</button></span></div></form>');
+  if (p.id) cqMount("prestataire", p);
   $("#f-pp").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!formCheck($("#f-pp"), [need(!!$("#pp-n").value.trim(), "#pp-n", "le nom")])) return;
@@ -6608,6 +6612,7 @@ function clientSheet(c) {
   if (!tabs.some((x) => x[0] === state.c360)) state.c360 = "resume";
   const ini = String(c.nom || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
   openSheet('<div class="sh-head c3-head"><div class="c3-id"><span class="c3-av">' + esc(ini) + '</span><div><h1>' + esc(c.nom) + '</h1><p class="sub">' + esc([CP_LBL[cpProfil(c)], c.ville, c.source ? "via " + c.source : ""].filter(Boolean).join(" · ")) + '</p></div></div><button class="close" type="button" data-close>Fermer</button></div><div class="mini c3-mini"><div><span class="l">CA signé</span><span class="v">' + eur(ca) + '</span></div><div><span class="l">À encaisser</span><span class="v">' + eur(dues) + '</span></div><div><span class="l">Prestas</span><span class="v">' + ps.length + '</span></div><div><span class="l">' + (nm ? "Note" : "Panier moyen") + '</span><span class="v">' + (nm ? nm + " / 5" : eur(sg.length ? ca / sg.length : 0)) + '</span></div></div><div class="subnav c3-tabs" role="tablist">' + tabs.map(([k, l]) => '<button type="button" role="tab" data-c3="' + k + '" aria-selected="' + (k === state.c360) + '">' + l + "</button>").join("") + '</div><div id="c3-body"></div><div class="c3-bar">' + (tel ? '<a class="c3-a" href="tel:' + esc(tel.replace(/\s/g, "")) + '"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg>Appeler</a>' : "") + '<button type="button" class="c3-a" id="c3-msg"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Message</button><button type="button" class="c3-a" id="add-dv"><svg viewBox="0 0 24 24"><path d="M14 2.5H6.5A2 2 0 004.5 4.5v15a2 2 0 002 2h11a2 2 0 002-2V8z"/><path d="M14 2.5V8h5.5"/></svg>Devis</button><button type="button" class="c3-a p" id="c-rdvmode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Mode RDV</button></div>');
+  cqMount("client", c);
   const body = $("#c3-body");
   const paint = () => {
     const k = state.c360;
@@ -8069,6 +8074,61 @@ function atelierTodayItems() {
 }
 
 
+/* ===== Casquettes : une même structure peut être cliente, partenaire, prestataire… =====
+   Liaison automatique par le nom, et un interrupteur « Partenaire cadeau » rangé sur la fiche. */
+const CQ_DEF = {
+  client: { l: "Client", col: "clients", list: () => state.clients || [], nom: (x) => x.nom, open: (x) => clientSheet(x) },
+  prestataire: { l: "Prestataire", col: "prestataires", list: () => state.prestataires || [], nom: (x) => x.nom, open: (x) => ppForm(x) },
+  contact: { l: "Carnet", col: "contacts", list: () => (state.contacts || []).filter((x) => !x.deleted), nom: (x) => x.structure || x.nom, open: (x) => contactForm(x) },
+  prospect: { l: "Prospect", col: "", list: () => { try { return nt.status === "ok" ? ntAll().filter((x) => x.kind === "pros") : []; } catch (e) { return []; } }, nom: (x) => x.nom, open: (x) => ntSheet(x) },
+  apporteur: { l: "Apporteur", col: "apporteurs", list: () => state.apporteurs || [], nom: (x) => x.societe || x.nom, open: (x) => apporteurSheet(x) }
+};
+function cqFind(kind, rec) {
+  const key = normNom(CQ_DEF[kind].nom(rec));
+  const out = [];
+  if (key.length < 3) return out;
+  Object.keys(CQ_DEF).forEach((k) => {
+    const d = CQ_DEF[k];
+    d.list().forEach((x) => {
+      if (k === kind && x.id === rec.id) return;
+      const n = normNom(d.nom(x));
+      if (n && n === key) out.push({ k, x });
+    });
+  });
+  return out;
+}
+function cqMount(kind, rec) {
+  const sb = $("#sheet-body");
+  if (!sb || !rec || !rec.id) return;
+  const old = sb.querySelector(".cq");
+  if (old) old.remove();
+  const others = cqFind(kind, rec), d = CQ_DEF[kind];
+  const partner = !!rec.partenaire || others.some((o) => o.x.partenaire);
+  const canToggle = !!d.col && d.list().some((x) => x.id === rec.id) && (rec.partenaire || !partner);
+  const chips = ['<span class="chip cq-me" aria-pressed="true">' + esc(d.l) + "</span>"].concat(others.map((o, i) => '<button type="button" class="chip" data-cqo="' + i + '">' + esc(CQ_DEF[o.k].l) + "</button>"));
+  if (partner) chips.push('<span class="chip cq-pa">Partenaire cadeau</span>');
+  const hint = others.length || partner ? "Chaque casquette garde son accord et ses factures : rien ne se compense sans écrit." : "Même nom ailleurs dans l'appli = liaison automatique.";
+  const html = '<div class="cq"><div class="cq-top"><span class="cq-l">Casquettes</span>' + chips.join("") + "</div>" +
+    (canToggle ? '<div class="cq-bot"><button type="button" class="ghost cq-tg" aria-pressed="' + !!rec.partenaire + '">' + (rec.partenaire ? "Retirer « Partenaire cadeau »" : "Marquer comme partenaire cadeau") + "</button><small>" + hint + "</small></div>" : '<div class="cq-bot"><small>' + hint + "</small></div>") + "</div>";
+  const anchor = sb.querySelector(".c3-mini") || sb.querySelector(".sh-head");
+  if (anchor) anchor.insertAdjacentHTML("afterend", html); else sb.insertAdjacentHTML("afterbegin", html);
+  const box = sb.querySelector(".cq");
+  box.querySelectorAll("[data-cqo]").forEach((b) => b.addEventListener("click", () => { const o = others[+b.dataset.cqo]; CQ_DEF[o.k].open(o.x); }));
+  const tg = box.querySelector(".cq-tg");
+  if (tg) tg.addEventListener("click", async () => {
+    const v = !rec.partenaire;
+    try {
+      await base.collection(d.col).doc(rec.id).update({ partenaire: v });
+      rec.partenaire = v;
+      const live = d.list().find((x) => x.id === rec.id);
+      if (live) live.partenaire = v;
+      toast(v ? "Marqué partenaire cadeau" : "Casquette retirée");
+      cqMount(kind, rec);
+    } catch (e) { toast("Pas pu enregistrer"); }
+  });
+}
+
+
 (async () => {
   const h = location.hash.slice(1);
   setView(VIEWS.includes(h) && h !== "menu" ? h : "aujourdhui");
@@ -9430,6 +9490,14 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .atl-ck{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;font-size:15px;text-transform:none;letter-spacing:0;font-weight:500;color:inherit;margin:0}
 .atl-ck input{width:20px;height:20px}.atl-x{background:none;border:0;color:var(--muted);font-size:20px;line-height:1}
 .atl-ckadd{display:grid;grid-template-columns:1fr auto;gap:8px}
+.cq{border:1px solid var(--line,rgba(0,0,0,.1));border-radius:14px;padding:12px 14px;margin:0 0 14px;display:flex;flex-direction:column;gap:10px}
+.cq-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cq-l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-right:4px;font-weight:600}
+.cq .cq-me{cursor:default}
+.cq .cq-pa{background:#C9A46A;color:#2A0F18;border-color:#C9A46A;cursor:default}
+.cq-bot{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cq-bot small{opacity:.75;font-size:12.5px;line-height:1.4;flex:1;min-width:200px}
+.cq-tg{padding:7px 12px;font-size:13px}
 </style>
 </body>
 </html>
