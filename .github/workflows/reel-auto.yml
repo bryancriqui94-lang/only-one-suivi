@@ -1,0 +1,56 @@
+name: Montage automatique d'un Reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      publication_id:
+        description: "Id de la publication à monter (vide = la prochaine de la liste)"
+        required: false
+        default: ""
+  schedule:
+    # lundi et jeudi à 5h00 UTC, soit 6h00 à Paris en hiver
+    - cron: "0 5 * * 1,4"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reel-auto
+  cancel-in-progress: false
+
+jobs:
+  monter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Installer les dépendances Python
+        run: pip install --quiet Pillow
+
+      - name: Monter le Reel
+        env:
+          PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PUBLICATION_ID: ${{ github.event.inputs.publication_id }}
+        run: python scripts/reel_auto.py
+
+      - name: Garder le MP4 téléchargeable depuis GitHub
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: reel.mp4
+          if-no-files-found: ignore
+          retention-days: 14
