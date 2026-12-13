@@ -79,8 +79,10 @@ def fetch_publication():
             continue
         if d.get("statut") in ("Publié", "Monté"):
             continue
-        if not (d.get("motsCles") or d.get("concept") or d.get("hook")):
-            continue
+        if not d.get("texteEcran") and not d.get("legende"):
+            continue        # pas de texte à l'écran : rien à monter
+        if not d.get("motsCles"):
+            continue        # pas de mots clés : les plans seraient au hasard
         todo.append(r)
     if not todo:
         raise SystemExit("Rien à monter : toutes les fiches sont déjà montées ou publiées.")
@@ -169,15 +171,27 @@ def download(clip, index):
 # --------------------------------------------------------------------------
 
 def split_body(data):
-    """Les lignes du corps : les slides si elles existent, sinon le concept."""
+    """Les lignes à afficher à l'écran.
+
+    Surtout pas le champ « concept » : ce sont les notes de réalisation de
+    Bryan (« face caméra », « montage rapide »), pas le message. On prend
+    texteEcran s'il est rempli, sinon la légende découpée en phrases.
+    """
+    te = data.get("texteEcran")
+    if isinstance(te, str):
+        te = [x.strip() for x in te.split("\n") if x.strip()]
+    if isinstance(te, list) and te:
+        return [str(x).strip() for x in te if str(x).strip()][:4]
+
     slides = data.get("slides")
     if isinstance(slides, list) and slides:
-        return [str(s).strip() for s in slides if str(s).strip()][:5]
-    txt = (data.get("concept") or "").strip()
-    if not txt:
-        return []
-    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+|\n+", txt) if p.strip()]
-    return parts[:5]
+        return [str(s).strip() for s in slides if str(s).strip()][:4]
+
+    leg = (data.get("legende") or "").strip()
+    if leg:
+        parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+|\n+", leg) if p.strip()]
+        return [p for p in parts if len(p) < 120][:4]
+    return []
 
 
 def keywords_for(data, n):
@@ -192,50 +206,54 @@ def keywords_for(data, n):
     return [kw[i % len(kw)] for i in range(n)]
 
 
-TARGET = 36.0          # Instagram recommande 30 à 90 secondes
-MIN_TOTAL = 31.0
+TARGET = 34.0        # Instagram recommande 30 à 90 secondes
+SHOT_DUR = 3.2       # une coupe toutes les 3 secondes environ
+XFADE = 0.45         # fondu enchaîné entre chaque plan
 
 
-def storyboard(data, clips):
-    """Gabarit universel : accroche, corps, question, boucle.
+def n_shots_for(target=TARGET):
+    """Combien de plans pour atteindre la durée visée."""
+    n = 2
+    while n * SHOT_DUR - (n - 1) * XFADE < target:
+        n += 1
+    return n
 
-    Les durées s'ajustent au nombre de lignes pour viser la fenêtre
-    recommandée par Instagram, quelle que soit la longueur du brief.
+
+def storyboard(data, n_shots):
+    """Les blocs de texte, sur leur propre piste.
+
+    Le texte ne suit pas les coupes : l'image change toutes les 3 secondes
+    pendant qu'une ligne reste lisible 4 à 6 secondes. C'est ce découplage
+    qui donne le rythme sans rendre le texte illisible.
     """
+    total = n_shots * SHOT_DUR - (n_shots - 1) * XFADE
     body = split_body(data)
     cta = (data.get("cta") or "").strip()
 
-    hook_d, cta_d, loop_d = 4.0, 6.0 if cta else 0.0, 4.0
-    fixed = hook_d + cta_d + loop_d
-    body_d = max(3.5, min(6.5, (TARGET - fixed) / len(body))) if body else 0.0
+    texts = []
+    hook_until = 4.6
+    texts.append({"at": 0.35, "until": hook_until,
+                  "lines": [{"t": data.get("hook", ""), "style": "main"}]})
 
-    total = fixed + body_d * len(body)
-    if total < MIN_TOTAL:                       # brief très court : on étire la fin
-        manque = MIN_TOTAL - total
-        loop_d += min(3.0, manque)
-        if cta_d:
-            cta_d += max(0.0, manque - 3.0)
-
-    shots = [{
-        "clip": clips[0], "in": 1.0, "dur": hook_d,
-        "text": {"lines": [{"t": data.get("hook", ""), "style": "main"}]},
-    }]
-    for i, line in enumerate(body):
-        shots.append({
-            "clip": clips[(i + 1) % len(clips)], "in": 1.5, "dur": round(body_d, 1),
-            "text": {"lines": [{"t": line, "style": "main"}]},
-        })
+    cta_dur = 6.0 if cta else 0.0
+    corps_debut, corps_fin = hook_until + 0.5, total - cta_dur - 0.4
+    if body and corps_fin > corps_debut:
+        part = (corps_fin - corps_debut) / len(body)
+        # une ligne ne reste jamais plus de 5,5 s à l'écran : au delà on la
+        # laisse partir et l'image seule prend le relais, ça aère le rythme
+        for i, line in enumerate(body):
+            a = corps_debut + i * part
+            duree = min(part - 0.25, 5.5)
+            texts.append({"at": round(a, 2), "until": round(a + duree, 2),
+                          "lines": [{"t": line, "style": "main"}]})
     if cta:
-        shots.append({
-            "clip": clips[-1], "in": 2.0, "dur": round(cta_d, 1),
-            "text": {"position": "mid", "bar": True, "mark": "Only One",
-                     "lines": [{"t": cta, "style": "cta"}], "in": 0.45},
-        })
-    shots.append({
-        "clip": clips[0], "in": 1.0, "dur": round(loop_d, 1),
-        "text": {"mark": "Only One", "lines": []},
-    })
-    return shots
+        texts.append({"at": round(total - cta_dur, 2), "until": round(total - 0.3, 2),
+                      "position": "mid", "bar": True, "mark": "Only One",
+                      "lines": [{"t": cta, "style": "cta"}]})
+    else:
+        texts.append({"at": round(total - 3.5, 2), "until": round(total - 0.3, 2),
+                      "mark": "Only One", "lines": []})
+    return texts
 
 
 # --------------------------------------------------------------------------
@@ -260,32 +278,42 @@ def main():
     data = row["data"] or {}
     print("Publication : %s — %s" % (row["id"], (data.get("hook") or "")[:70]))
 
-    n_clips = 2 + len(split_body(data))
-    queries = keywords_for(data, n_clips)
-    print("Recherche de %d plans : %s" % (n_clips, ", ".join(queries)))
+    n_shots = n_shots_for()
+    # un plan différent par coupe : on cherche autant de clips que de plans,
+    # quitte à ce que l'agent en réutilise si Pixabay est sec sur un terme
+    queries = keywords_for(data, n_shots)
+    print("%d plans à monter, recherche de %d clips" % (n_shots, len(queries)))
 
     used, taken, clips, credits = used_clip_ids(), set(), [], []
     for i, q in enumerate(queries):
         clip = pick_clip(q, used, taken)
         if not clip:
-            print("    aucun plan pour « %s », on réutilise le précédent" % q)
             continue
         taken.add(clip["id"])
-        path = download(clip, i)
+        try:
+            path = download(clip, i)
+        except Exception as e:
+            print("    téléchargement %s : %s" % (clip["id"], e))
+            continue
         clips.append(path)
         credits.append({"id": clip["id"], "page": clip["page"], "query": q})
-        print("    plan %d : Pixabay %s (%s)" % (i + 1, clip["id"], q))
-        time.sleep(0.7)   # on reste très en dessous des 100 requêtes par minute
+        print("    clip %d : Pixabay %s (%s)" % (len(clips), clip["id"], q))
+        time.sleep(0.6)
 
     if not clips:
         raise SystemExit(
             "Aucun plan trouvé. Si toutes les recherches renvoient HTTP 403, "
             "la clé Pixabay est refusée : vérifie le secret PIXABAY_KEY.")
+    print("  %d clips récupérés pour %d plans" % (len(clips), n_shots))
 
     cfg = {
         "output": "reel.mp4",
         "fonts_dir": "fonts",
-        "shots": storyboard(data, clips),
+        "clips": clips,
+        "n_shots": n_shots,
+        "shot_dur": SHOT_DUR,
+        "xfade": XFADE,
+        "texts": storyboard(data, n_shots),
     }
     print("Montage")
     path, total = reelgen.build(cfg)
