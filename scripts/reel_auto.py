@@ -101,13 +101,30 @@ def used_clip_ids():
 # Pixabay
 # --------------------------------------------------------------------------
 
+UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+
+
 def pixabay_search(query, per_page=50):
     url = ("https://pixabay.com/api/videos/?key=%s&q=%s&per_page=%d"
            "&safesearch=true&order=popular"
            % (PIXABAY_KEY, urllib.parse.quote(query), per_page))
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "Accept": "application/json",
+        "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+    })
     try:
-        with urllib.request.urlopen(url, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read()).get("hits", [])
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", "replace")[:200]
+        except Exception:
+            pass
+        print("    recherche « %s » : HTTP %s %s" % (query, e.code, detail))
+        return []
     except Exception as e:
         print("    recherche « %s » : %s" % (query, e))
         return []
@@ -141,7 +158,7 @@ def pick_clip(query, used, taken):
 def download(clip, index):
     os.makedirs(CLIPS_DIR, exist_ok=True)
     path = os.path.join(CLIPS_DIR, "plan%02d_%s.mp4" % (index, clip["id"]))
-    req = urllib.request.Request(clip["url"], headers={"User-Agent": "only-one-suivi/1.0"})
+    req = urllib.request.Request(clip["url"], headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=180) as r, open(path, "wb") as f:
         f.write(r.read())
     return path
@@ -261,7 +278,9 @@ def main():
         time.sleep(0.7)   # on reste très en dessous des 100 requêtes par minute
 
     if not clips:
-        raise SystemExit("Aucun plan trouvé. Vérifie les mots clés de la fiche.")
+        raise SystemExit(
+            "Aucun plan trouvé. Si toutes les recherches renvoient HTTP 403, "
+            "la clé Pixabay est refusée : vérifie le secret PIXABAY_KEY.")
 
     cfg = {
         "output": "reel.mp4",
