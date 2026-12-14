@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1312-2215"</script><script src="shim.js?v=1312-2215"></script>
+<script>window.OO_VERSION="1412-1830"</script><script src="shim.js?v=1412-1830"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -4161,7 +4161,7 @@ function apAlerts() {
   const t = iso(), y = t.slice(0, 4), out = [];
   state.apports.filter((x) => x.statut === "Déclaré").forEach((x) => {
     const lim = addDays(x.declareLe || t, 7);
-    out.push({ cls: lim <= t ? "bad" : "warn", t: "Confirmer l'enregistrement : " + x.structure, s: "Déclaré par " + apNom(x.apporteurId) + " le " + fdate(x.declareLe) + " · réponse promise avant le " + fdate(lim), id: x.id, k: "apt" });
+    out.push({ cls: lim <= t ? "bad" : "warn", t: "Confirmer l'enregistrement : " + x.structure, s: "Déclaré par " + apNom(x.apporteurId) + (x.source === "portail" ? " depuis son espace" : "") + " le " + fdate(x.declareLe) + " · réponse promise avant le " + fdate(lim), id: x.id, k: "apt" });
   });
   state.apports.filter((x) => APT_OUVERTS.includes(x.statut) && x.statut !== "Déclaré").forEach((x) => {
     const e = aptExpire(x);
@@ -4272,9 +4272,10 @@ function apporteurSheet(a) {
     '<div class="mini"><div><span class="l">Apports</span><span class="v">' + s.n + '</span></div><div><span class="l">RDV</span><span class="v">' + s.rdv + '</span></div><div><span class="l">Signés</span><span class="v">' + s.signes + '</span></div><div><span class="l">CA apporté</span><span class="v">' + eur(s.ca) + '</span></div><div><span class="l">À verser</span><span class="v">' + eur2(s.aPayer) + '</span></div><div><span class="l">Versé ' + t.slice(0, 4) + '</span><span class="v">' + eur2(apStats(a.id, t.slice(0, 4)).paye) + "</span></div></div>" +
     '<p class="hint" style="margin:0 0 12px">Barème : ' + eur(b.primeRdv) + " par RDV entreprise (" + b.maxRdvMois + " max par mois), " + b.commPct + " % de la première année, " + b.ponctPct + " % des honoraires sur un particulier ou une prestation ponctuelle, " + eur(b.forfaitCommune) + " par commune, " + eur(b.forfaitClub) + " par club. Prospect réservé " + b.dureeMois + " mois." + (arr.length ? " Contrats récurrents à son nom : " + arr.length + "." : "") + "</p>" +
     '<div class="dv-exp" style="margin-bottom:14px"><button class="primary" type="button" id="aps-apt">Nouvel apport</button><button class="ghost" type="button" id="aps-edit">Modifier</button><button class="ghost" type="button" id="aps-ct">Préparer son contrat</button><button class="ghost" type="button" id="aps-fiche">Fiche barème</button><button class="ghost" type="button" id="aps-fpro">Fiche prospect pro</button><button class="ghost" type="button" id="aps-fpart">Fiche prospect particulier</button>' + (a.email ? '<a class="ghost" style="text-decoration:none" href="mailto:' + esc(a.email) + '">Écrire</a>' : "") + "</div>" +
-    "<h2>Ses apports</h2>" + (aps.length ? '<div class="list" style="margin-bottom:14px">' + aps.map((x) => '<button class="item" type="button" data-sapt="' + esc(x.id) + '"><span class="t">' + esc(x.structure) + '</span><span class="b">' + aptPill(x.statut) + '</span><span class="m">' + esc(x.type || "") + " · déclaré le " + fdate(x.declareLe) + "</span></button>").join("") + "</div>" : '<p class="hint">Aucun apport pour l\'instant.</p>') +
+    "<h2>Ses apports</h2>" + (aps.length ? '<div class="list" style="margin-bottom:14px">' + aps.map((x) => '<button class="item" type="button" data-sapt="' + esc(x.id) + '"><span class="t">' + esc(x.structure) + '</span><span class="b">' + aptPill(x.statut) + '</span><span class="m">' + esc(x.type || "") + " · déclaré le " + fdate(x.declareLe) + (x.source === "portail" ? " · via son espace" : "") + "</span></button>").join("") + "</div>" : '<p class="hint">Aucun apport pour l\'instant.</p>') +
     "<h2>Ses commissions</h2>" + (coms.length ? '<div class="list">' + coms.map((c) => '<div class="item"><span class="t">' + esc(c.nature) + (c.structure ? " · " + esc(c.structure) : "") + '</span><span class="a">' + eur2(c.montant) + '</span><span class="m">' + (c.statut === "Payée" ? "Payée le " + fdate(c.payeeLe) : c.statut === "À payer" ? "À verser avant le " + fdate(c.dueLe || addDays(c.creeLe || t, 30)) : c.statut) + '</span><span class="b">' + (c.statut === "À payer" ? '<button class="btn-s p" type="button" data-scpay="' + esc(c.id) + '">Payée</button>' : c.statut === "En attente d'encaissement" ? '<button class="btn-s" type="button" data-scenc="' + esc(c.id) + '">Client a payé</button>' : comPill(c.statut)) + "</span></div>").join("") + "</div>" : '<p class="hint">Aucune commission pour l\'instant.</p>'));
   cqMount("apporteur", a);
+  apPortailMount(a);
   $("#aps-apt").addEventListener("click", () => apportForm({ apporteurId: a.id }));
   $("#aps-edit").addEventListener("click", () => apporteurForm(a));
   const juriV = { "Nom de l'apporteur": a.nom || "", "Adresse de l'apporteur": a.adresse || "", "SIRET de l'apporteur": a.siret || "", "Forme juridique de l'apporteur": a.societe || "", "Prime par rendez vous qualifié (€)": String(b.primeRdv), "Nombre maximum de rendez vous primés par mois": String(b.maxRdvMois), "Commission sur la première année (%)": String(b.commPct), "Forfait par convention commune (€)": String(b.forfaitCommune), "Forfait par contrat club (€)": String(b.forfaitClub), "Commission sur les prestations ponctuelles (%)": String(b.ponctPct), "Durée d'enregistrement d'un prospect (mois)": String(b.dureeMois), "Nom du client": a.nom || "" };
@@ -4310,7 +4311,7 @@ function apporteurForm(a) {
   $("#ap-nom").focus();
   $("#f-ap").addEventListener("submit", (e) => {
     e.preventDefault();
-    const data = { nom: $("#ap-nom").value.trim(), societe: $("#ap-soc").value.trim(), tel: $("#ap-tel").value.trim(), email: $("#ap-mail").value.trim(), adresse: $("#ap-adr").value.trim(), forme: $("#ap-forme").value, siret: $("#ap-siret").value.trim(), statut: $("#ap-st").value, contratLe: $("#ap-ctd").value, primeRdv: N($("#ap-prime").value), maxRdvMois: N($("#ap-max").value), commPct: N($("#ap-pct").value), dureeMois: N($("#ap-dur").value) || 6, forfaitCommune: N($("#ap-fcom").value), forfaitClub: N($("#ap-fclub").value), ponctPct: N($("#ap-ponct").value), notes: $("#ap-notes").value.trim(), creeLe: a.creeLe || iso() };
+    const data = { nom: $("#ap-nom").value.trim(), societe: $("#ap-soc").value.trim(), tel: $("#ap-tel").value.trim(), email: $("#ap-mail").value.trim(), adresse: $("#ap-adr").value.trim(), forme: $("#ap-forme").value, siret: $("#ap-siret").value.trim(), statut: $("#ap-st").value, contratLe: $("#ap-ctd").value, primeRdv: N($("#ap-prime").value), maxRdvMois: N($("#ap-max").value), commPct: N($("#ap-pct").value), dureeMois: N($("#ap-dur").value) || 6, forfaitCommune: N($("#ap-fcom").value), forfaitClub: N($("#ap-fclub").value), ponctPct: N($("#ap-ponct").value), notes: $("#ap-notes").value.trim(), creeLe: a.creeLe || iso(), portail: !!apOf(a.id).portail, portailLe: apOf(a.id).portailLe || "" };
     if (!formCheck($("#f-ap"), [need(!!data.nom, "#ap-nom", "le nom de l'apporteur")])) return;
     save("apporteurs", a.id, data, a.id ? "Apporteur mis à jour" : "Apporteur ajouté");
   });
@@ -8129,6 +8130,64 @@ function cqMount(kind, rec) {
 }
 
 
+/* ===== Espace apporteur : un accès à part, qui ne voit que ses propres dossiers =====
+   Les déclarations arrivent dans « apports » avec source « portail ». */
+function apPortailUrl() { return location.origin + location.pathname.replace(/[^/]*$/, "") + "apporteur.html"; }
+function apPwGen() {
+  const A = "abcdefghjkmnpqrstuvwxyz", D = "23456789";
+  const r = (s) => s[Math.floor(Math.random() * s.length)];
+  return "Oo" + r(A).toUpperCase() + r(A) + r(A) + r(A) + r(D) + r(D) + r(A) + r(D);
+}
+function apPortailMount(a) {
+  const sb = $("#sheet-body");
+  if (!sb || !a || !a.id) return;
+  const old = sb.querySelector(".ap-portail");
+  if (old) old.remove();
+  const h2 = [...sb.querySelectorAll("h2")].find((h) => h.textContent === "Ses apports");
+  const url = apPortailUrl();
+  const html = '<div class="ap-portail"><div class="ap-p-h"><span class="ap-p-k">Son espace apporteur</span>' + (a.portail ? '<span class="pill st-ok">Ouvert</span>' : '<span class="pill st-devis">Facultatif</span>') + "</div>" +
+    (a.portail
+      ? '<p class="hint">Ouvert le ' + fdate(a.portailLe) + " pour " + esc(a.email || "") + ". Il y déclare ses structures, avec vérification immédiate des doublons, et suit ses dossiers et ses commissions. Il ne voit rien d'autre.</p>" +
+        '<div class="ap-p-b"><button class="ghost" type="button" id="app-pw">Nouveau mot de passe</button><a class="ghost btnlike" href="' + esc(url) + '" target="_blank" rel="noopener">Voir son espace</a><button class="ghost" type="button" id="app-off">Couper l\'accès</button></div>'
+      : '<p class="hint">Un espace à lui pour déclarer ses structures (il sait tout de suite si elles sont libres) et suivre ses dossiers et ses commissions. Il ne voit ni tes clients, ni tes chiffres, ni les autres apporteurs. À présenter comme un outil pratique, jamais comme une obligation.</p>' +
+        '<div class="ap-p-b"><button class="primary" type="button" id="app-on">Ouvrir son espace</button></div>') +
+    '<div id="app-zone"></div></div>';
+  if (h2) h2.insertAdjacentHTML("beforebegin", html); else sb.insertAdjacentHTML("beforeend", html);
+  const zone = sb.querySelector("#app-zone");
+  const ask = () => {
+    if (window.OO_DEMO) return toast("Pas disponible en mode démo");
+    if (!a.email) { toast("Ajoute d'abord son email sur sa fiche"); return apporteurForm(a); }
+    const pw = apPwGen();
+    zone.innerHTML = '<label>Mot de passe de départ<input id="app-pwv" value="' + pw + '" autocomplete="off"></label><p class="hint">Il pourra le changer depuis son espace. Identifiant : ' + esc(a.email) + '</p><div class="ap-p-b"><button class="ghost" type="button" id="app-x">Annuler</button><button class="primary" type="button" id="app-go">' + (a.portail ? "Changer le mot de passe" : "Créer l'accès") + "</button></div>";
+    zone.querySelector("#app-x").addEventListener("click", () => { zone.innerHTML = ""; });
+    zone.querySelector("#app-go").addEventListener("click", async (e) => {
+      const v = zone.querySelector("#app-pwv").value.trim();
+      if (v.length < 8) return toast("Au moins 8 caractères");
+      e.currentTarget.disabled = true;
+      const r = await window.OO_SB.rpc("ap_owner_access", { p_apporteur: a.id, p_password: v });
+      if (r.error) { e.currentTarget.disabled = false; return toast(String(r.error.message || "Pas pu ouvrir l'accès").slice(0, 140)); }
+      const wasOn = !!a.portail;
+      a.portail = true; a.portailLe = a.portailLe || iso();
+      const pr = String(a.nom || "").trim().split(/\s+/)[0];
+      const msg = "Bonjour " + pr + ",\n\nVoici votre espace apporteur Only One : " + url + "\nIdentifiant : " + a.email + "\nMot de passe : " + v + "\n\nVous pourrez changer le mot de passe depuis l'espace. Il vous permet de me déclarer une structure en vérifiant tout de suite qu'elle est libre, et de suivre vos dossiers et vos commissions. Vous pouvez toujours aussi me déclarer une structure par mail ou par SMS, comme vous préférez.";
+      apPortailMount(a);
+      const z = $("#sheet-body #app-zone");
+      z.innerHTML = '<div class="alert info" style="margin-top:10px"><span class="ic">Prêt</span><span class="tx">Accès ' + (wasOn ? "à jour" : "créé") + '. Envoie lui ses identifiants :<small style="white-space:pre-line;display:block;margin-top:6px">' + esc(msg) + '</small></span></div><div class="ap-p-b"><button class="ghost" type="button" id="app-cp">Copier le message</button><a class="ghost btnlike" href="mailto:' + esc(a.email) + "?subject=" + encodeURIComponent("Votre espace apporteur Only One") + "&body=" + encodeURIComponent(msg) + '">Par mail</a>' + (a.tel ? '<a class="ghost btnlike" href="sms:' + esc(String(a.tel).replace(/\s/g, "")) + "&body=" + encodeURIComponent(msg) + '">Par SMS</a>' : "") + "</div>";
+      z.querySelector("#app-cp").addEventListener("click", async () => { try { await navigator.clipboard.writeText(msg); toast("Message copié"); } catch (er) { toast("Copie impossible"); } });
+    });
+  };
+  const on = sb.querySelector("#app-on"), pwb = sb.querySelector("#app-pw"), off = sb.querySelector("#app-off");
+  if (on) on.addEventListener("click", ask);
+  if (pwb) pwb.addEventListener("click", ask);
+  if (off) off.addEventListener("click", async () => {
+    if (!off.classList.contains("armed")) { off.classList.add("armed"); off.textContent = "Confirmer la coupure"; return; }
+    const r = await window.OO_SB.rpc("ap_owner_revoke", { p_apporteur: a.id });
+    if (r.error) return toast("Pas pu couper l'accès");
+    a.portail = false; toast("Accès coupé"); apPortailMount(a);
+  });
+}
+
+
 (async () => {
   const h = location.hash.slice(1);
   setView(VIEWS.includes(h) && h !== "menu" ? h : "aujourdhui");
@@ -9498,6 +9557,12 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .cq-bot{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cq-bot small{opacity:.75;font-size:12.5px;line-height:1.4;flex:1;min-width:200px}
 .cq-tg{padding:7px 12px;font-size:13px}
+.ap-portail{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:4px 0 18px;background:var(--gold-wash)}
+.ap-p-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ap-p-k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--gold)}
+.ap-p-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ap-portail .btnlike{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--gold)}
+.ap-portail label{margin-top:8px}
 </style>
 </body>
 </html>
