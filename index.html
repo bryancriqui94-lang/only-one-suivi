@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1412-1830"</script><script src="shim.js?v=1412-1830"></script>
+<script>window.OO_VERSION="1412-1845"</script><script src="shim.js?v=1412-1845"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8138,6 +8138,34 @@ function apPwGen() {
   const r = (s) => s[Math.floor(Math.random() * s.length)];
   return "Oo" + r(A).toUpperCase() + r(A) + r(A) + r(A) + r(D) + r(D) + r(A) + r(D);
 }
+function apWelcomeHtml(a, url, pw, reset) {
+  const pr = esc(String(a.nom || "").trim().split(/\s+/)[0]);
+  const b = apBar(a), W = "#5C1A2E", G = "#B08C64", INK = "#1B1718", MU = "#6B6264";
+  const p = (t, st) => '<p style="margin:0 0 14px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:' + INK + ";" + (st || "") + '">' + t + "</p>";
+  const li = (t) => '<li style="margin:0 0 8px">' + t + "</li>";
+  const types = [N(b.commPct) > 0 || N(b.primeRdv) > 0 ? "des entreprises" : "", N(b.forfaitClub) > 0 ? "des clubs et associations" : "", N(b.forfaitCommune) > 0 ? "des communes" : "", N(b.ponctPct) > 0 ? "des particuliers" : ""].filter(Boolean);
+  const typesTxt = types.length > 1 ? types.slice(0, -1).join(", ") + " ou " + types[types.length - 1] : types[0] || "des structures";
+  return '<div style="max-width:560px;margin:0 auto;font-family:Helvetica,Arial,sans-serif;color:' + INK + '">' +
+    '<div style="border-bottom:1px solid ' + G + ';padding:0 0 14px;margin:0 0 22px"><div style="font-family:Georgia,serif;font-size:22px;letter-spacing:6px;color:' + W + ';font-weight:bold">ONLY ONE</div><div style="font-family:Georgia,serif;font-style:italic;font-size:13px;color:' + MU + ';margin-top:4px">Vivez. Je m\'occupe du reste.</div></div>' +
+    '<p style="margin:0 0 16px;font-family:Georgia,serif;font-size:24px;color:' + W + '">' + (reset ? "Bonjour " + pr + "," : "Bienvenue, " + pr) + "</p>" +
+    (reset
+      ? p("Voici votre nouveau mot de passe pour accéder à votre espace apporteur.")
+      : p("Merci de rejoindre les apporteurs d'Only One, je suis ravi de cette collaboration.") +
+        p("Votre espace apporteur est prêt. Vous y déclarez " + esc(typesTxt) + " en sachant tout de suite si la structure est libre, et vous suivez l'avancement de vos dossiers et de vos commissions.")) +
+    '<p style="margin:22px 0"><a href="' + esc(url) + '" style="display:inline-block;background:' + W + ';color:#ffffff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:bold;font-size:15px;padding:13px 26px;border-radius:999px">Accéder à mon espace</a></p>' +
+    '<div style="background:#F3ECEA;border-radius:12px;padding:16px 18px;margin:0 0 22px"><div style="font-size:11px;letter-spacing:2px;color:' + MU + ';font-weight:bold;margin:0 0 8px">VOS IDENTIFIANTS</div>' +
+    '<div style="font-size:15px;line-height:1.7">Identifiant : <b>' + esc(a.email) + "</b><br>Mot de passe : <b>" + esc(pw) + "</b></div>" +
+    '<div style="font-size:13px;color:' + MU + ';margin-top:8px">Vous pourrez le changer à tout moment avec le bouton « Mot de passe », en haut de votre espace.</div></div>' +
+    (reset ? "" :
+      '<div style="font-size:11px;letter-spacing:2px;color:' + MU + ';font-weight:bold;margin:0 0 10px">L\'ESSENTIEL</div>' +
+      '<ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.6;color:' + INK + '">' +
+      li("<b>Déclarez avant de contacter.</b> Je vous confirme l'enregistrement sous 7 jours, et la structure vous est ensuite réservée " + esc(b.dureeMois) + " mois.") +
+      li("<b>Vous présentez, je m'occupe du reste.</b> Prix, devis et signature passent toujours par moi.") +
+      li("<b>L'espace est là pour vous simplifier la vie.</b> Vous pouvez aussi me déclarer une structure par mail ou par SMS, comme vous préférez.") + "</ul>" +
+      p("Astuce : sur iPhone, ouvrez le lien dans Safari, touchez Partager puis « Sur l'écran d'accueil ». Votre espace s'ouvrira ensuite comme une appli.", "font-size:13px;color:" + MU)) +
+    p(reset ? "À bientôt," : "Au plaisir de travailler ensemble,") + "</div>";
+}
+
 function apPortailMount(a) {
   const sb = $("#sheet-body");
   if (!sb || !a || !a.id) return;
@@ -8172,8 +8200,27 @@ function apPortailMount(a) {
       const msg = "Bonjour " + pr + ",\n\nVoici votre espace apporteur Only One : " + url + "\nIdentifiant : " + a.email + "\nMot de passe : " + v + "\n\nVous pourrez changer le mot de passe depuis l'espace. Il vous permet de me déclarer une structure en vérifiant tout de suite qu'elle est libre, et de suivre vos dossiers et vos commissions. Vous pouvez toujours aussi me déclarer une structure par mail ou par SMS, comme vous préférez.";
       apPortailMount(a);
       const z = $("#sheet-body #app-zone");
-      z.innerHTML = '<div class="alert info" style="margin-top:10px"><span class="ic">Prêt</span><span class="tx">Accès ' + (wasOn ? "à jour" : "créé") + '. Envoie lui ses identifiants :<small style="white-space:pre-line;display:block;margin-top:6px">' + esc(msg) + '</small></span></div><div class="ap-p-b"><button class="ghost" type="button" id="app-cp">Copier le message</button><a class="ghost btnlike" href="mailto:' + esc(a.email) + "?subject=" + encodeURIComponent("Votre espace apporteur Only One") + "&body=" + encodeURIComponent(msg) + '">Par mail</a>' + (a.tel ? '<a class="ghost btnlike" href="sms:' + esc(String(a.tel).replace(/\s/g, "")) + "&body=" + encodeURIComponent(msg) + '">Par SMS</a>' : "") + "</div>";
-      z.querySelector("#app-cp").addEventListener("click", async () => { try { await navigator.clipboard.writeText(msg); toast("Message copié"); } catch (er) { toast("Copie impossible"); } });
+      const subj = wasOn ? "Votre nouveau mot de passe Only One" : "Bienvenue chez les apporteurs Only One";
+      const mail = apWelcomeHtml(a, url, v, wasOn);
+      z.innerHTML = '<div class="ap-mail-h">' + (wasOn ? "Mot de passe changé." : "Accès créé.") + " Voici le mail à lui envoyer depuis Spark :</div>" +
+        '<div class="ap-mail-prev" id="app-prev">' + mail + "</div>" +
+        '<ol class="ap-mail-steps"><li>Touche « Copier le mail ».</li><li>Touche « Ouvrir le mail » : le destinataire et l\'objet sont déjà remplis.</li><li>Colle dans le corps du mail : ta signature Spark s\'ajoute en dessous. Relis, puis envoie.</li></ol>' +
+        '<div class="ap-p-b"><button class="primary" type="button" id="app-cpm">Copier le mail</button><a class="ghost btnlike" href="mailto:' + esc(a.email) + "?subject=" + encodeURIComponent(subj) + '">Ouvrir le mail</a><button class="ghost" type="button" id="app-cp">Copier la version SMS</button>' + (a.tel ? '<a class="ghost btnlike" href="sms:' + esc(String(a.tel).replace(/\s/g, "")) + "&body=" + encodeURIComponent(msg) + '">Par SMS</a>' : "") + "</div>";
+      z.querySelector("#app-cp").addEventListener("click", async () => { try { await navigator.clipboard.writeText(msg); toast("Version SMS copiée"); } catch (er) { toast("Copie impossible"); } });
+      z.querySelector("#app-cpm").addEventListener("click", async () => {
+        const prev = z.querySelector("#app-prev");
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([mail], { type: "text/html" }), "text/plain": new Blob([prev.innerText], { type: "text/plain" }) })]);
+          toast("Mail copié : colle le dans Spark");
+        } catch (er) {
+          try {
+            const r = document.createRange(); r.selectNodeContents(prev);
+            const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+            document.execCommand("copy"); sel.removeAllRanges();
+            toast("Mail copié : colle le dans Spark");
+          } catch (er2) { toast("Copie impossible : sélectionne l'aperçu à la main"); }
+        }
+      });
     });
   };
   const on = sb.querySelector("#app-on"), pwb = sb.querySelector("#app-pw"), off = sb.querySelector("#app-off");
@@ -9563,6 +9610,10 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .ap-p-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ap-portail .btnlike{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--gold)}
 .ap-portail label{margin-top:8px}
+.ap-mail-h{font-weight:600;margin:12px 0 8px}
+.ap-mail-prev{background:#fff;color:#1B1718;border:1px solid var(--line);border-radius:14px;padding:20px 18px;max-height:420px;overflow:auto}
+.ap-mail-steps{margin:12px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted)}
+.ap-mail-steps li{margin:2px 0}
 </style>
 </body>
 </html>
