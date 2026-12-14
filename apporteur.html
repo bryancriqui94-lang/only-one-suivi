@@ -112,6 +112,33 @@ input,select,textarea,.tabs button{background:#171214}
   function prenom() { return String((me && me.nom) || "").trim().split(/\s+/)[0] || ""; }
   function errText(e) { var m = (e && (e.message || e.error_description)) || ""; if (/Invalid login/i.test(m)) return "Email ou mot de passe incorrect."; if (/non ouvert/i.test(m)) return "Votre accès n'est pas ouvert. Contactez Bryan."; if (/Limite/i.test(m)) return m + "."; return m ? "Une erreur est survenue : " + m : "Une erreur est survenue. Réessayez."; }
 
+  function on(v) { return Number(v) > 0; }
+  function typesOk(b) {
+    return TYPES.filter(function (t) {
+      if (t === "Commune ou collectivité") return on(b.forfaitCommune);
+      if (t === "Club ou association") return on(b.forfaitClub);
+      if (t === "Particulier ou prestation ponctuelle") return on(b.ponctPct);
+      return on(b.commPct) || on(b.primeRdv);
+    });
+  }
+  function baremeHtml(b) {
+    var r = function (l, v) { return "<div>" + l + "</div><div class=v>" + v + "</div>"; }, h = "";
+    if (on(b.commPct) || on(b.primeRdv)) {
+      h += '<div class="h">Entreprise</div>';
+      if (on(b.primeRdv)) h += r("Rendez vous obtenu avec un décideur", eur(b.primeRdv)) + r("Rendez vous primés par mois, au plus", esc(b.maxRdvMois));
+      if (on(b.commPct)) h += r("Contrat signé : sur les sommes encaissées la 1re année, hors frais", esc(b.commPct) + " %");
+    }
+    if (on(b.forfaitCommune) || on(b.forfaitClub)) {
+      h += '<div class="h">' + (on(b.forfaitCommune) && on(b.forfaitClub) ? "Communes et clubs" : on(b.forfaitClub) ? "Clubs sportifs et associations" : "Communes") + "</div>";
+      if (on(b.forfaitCommune)) h += r("Convention signée avec une commune", eur(b.forfaitCommune));
+      if (on(b.forfaitClub)) h += r("Contrat signé et premier paiement encaissé", eur(b.forfaitClub));
+    }
+    if (on(b.ponctPct)) h += '<div class="h">Particuliers et prestations ponctuelles</div>' + r("Sur les honoraires encaissés", esc(b.ponctPct) + " %");
+    h += '<div class="h">Réservation</div>' + r("Une structure enregistrée vous est réservée", esc(b.dureeMois) + " mois");
+    if (!on(b.primeRdv)) h += '<div style="grid-column:1/-1;color:var(--muted);font-size:12.5px;margin-top:8px">Pas de prime de rendez vous : la rémunération est due à la signature, au fil des encaissements.</div>';
+    return h;
+  }
+
   function pill(s) {
     var c = s === "Déclaré" ? "p-wait" : s === "Signé" ? "p-ok" : OPEN.indexOf(s) >= 0 ? "p-on" : "p-no";
     var l = s === "Déclaré" ? "En attente de confirmation" : s === "Enregistré" ? "Réservée pour vous" : s;
@@ -163,8 +190,8 @@ input,select,textarea,.tabs button{background:#171214}
       '<div class="grid"><div>' +
       '<section class="card" id="decl"><h2>Déclarer une structure</h2><p class="sub">Avant de la contacter : la vérification se fait pendant que vous tapez le nom.</p>' +
       '<form id="df" novalidate>' +
-      '<label>Nom de la structure ou du particulier<input id="d-str" autocomplete="off" maxlength="120" placeholder="Menuiserie Muller, Mairie de Brumath…"></label><div class="check" id="d-chk"></div>' +
-      '<label>Type<select id="d-type">' + TYPES.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Nom de la structure<input id="d-str" autocomplete="off" maxlength="120" placeholder="Menuiserie Muller, FC Haguenau…"></label><div class="check" id="d-chk"></div>' +
+      '<label>Type<select id="d-type">' + typesOk(b).map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</select></label>" +
       '<div class="row2"><label>Interlocuteur<input id="d-ct" maxlength="160" placeholder="Nom et fonction"></label><label>Ville<input id="d-vi" maxlength="80"></label></div>' +
       '<div class="row2"><label>Téléphone<input id="d-tel" type="tel" maxlength="40"></label><label>Email<input id="d-mail" type="email" maxlength="120"></label></div>' +
       '<label>Ce qu\'il faut savoir<textarea id="d-no" maxlength="1500" placeholder="Besoin repéré, contexte, meilleur moment pour appeler…"></textarea></label>' +
@@ -175,13 +202,7 @@ input,select,textarea,.tabs button{background:#171214}
       '</div><div>' +
       '<section class="card"><h2>Mes commissions</h2><div id="coms"></div></section>' +
       '<section class="card"><h2>Votre barème</h2><div class="bar">' +
-      '<div class="h">Entreprise</div><div>Rendez vous obtenu avec un décideur</div><div class=v>' + eur(b.primeRdv) + "</div>" +
-      "<div>Rendez vous primés par mois, au plus</div><div class=v>" + esc(b.maxRdvMois) + "</div>" +
-      "<div>Contrat signé, sur la 1re année encaissée</div><div class=v>" + esc(b.commPct) + " %</div>" +
-      '<div class="h">Communes et clubs</div><div>Convention signée avec une commune</div><div class=v>' + eur(b.forfaitCommune) + "</div>" +
-      "<div>Contrat signé avec un club ou une association</div><div class=v>" + eur(b.forfaitClub) + "</div>" +
-      '<div class="h">Particuliers et prestations ponctuelles</div><div>Sur les honoraires encaissés</div><div class=v>' + esc(b.ponctPct) + " %</div>" +
-      '<div class="h">Réservation</div><div>Une structure enregistrée vous est réservée</div><div class=v>' + esc(b.dureeMois) + " mois</div>" +
+      baremeHtml(b) +
       '</div><p style="color:var(--muted);font-size:12.5px;margin:12px 0 0">Les montants font foi selon votre contrat d\'apporteur.</p></section>' +
       '<section class="card rules"><h2>L\'essentiel</h2>' +
       "<p><b>Déclarez avant de contacter.</b> Bryan vous confirme l'enregistrement sous 7 jours.</p>" +
@@ -293,14 +314,40 @@ input,select,textarea,.tabs button{background:#171214}
   setInterval(function () { if (me && !document.hidden) refresh(false); }, 90000);
 
   var DEMO = /[?&]demo(=|&|$)/.test(location.search);
-  var DEMO_SB={createClient:function(){var logged=false;var ap=[{id:"a1",structure:"Transports Keller",type:"Entreprise",ville:"Brumath",contact:"Marc Keller, président",statut:"RDV pris",declareLe:"2026-12-02",expireLe:"2027-06-02",rdvLe:"2026-12-17"},{id:"a2",structure:"Imprimerie Moder",type:"Entreprise",ville:"Pfaffenhoffen",statut:"Déclaré",declareLe:"2026-12-14",expireLe:"2027-06-14"},{id:"a3",structure:"Garage Hertzog",type:"Entreprise",statut:"Signé",declareLe:"2026-10-02",signeLe:"2026-11-20",expireLe:"2027-04-02"},{id:"a4",structure:"Boulangeries Lutz",type:"Entreprise",statut:"Refusé (déjà connu)",declareLe:"2026-12-10",refusMotif:"Only One est déjà en contact avec cette structure"}];
-  var com=[{nature:"Prime de rendez vous",structure:"Transports Keller",montant:50,statut:"À payer",creeLe:"2026-12-10"},{nature:"Commission 1re année",structure:"Garage Hertzog",montant:290,statut:"Payée",creeLe:"2026-11-20",payeeLe:"2026-12-05"},{nature:"Commission 1re année",structure:"Garage Hertzog",montant:120,statut:"En attente d'encaissement",creeLe:"2026-11-20"}];
-  return {auth:{getSession:async()=>({data:{session:logged?{}:null}}),signInWithPassword:async()=>{logged=true;return{}},signOut:async()=>{logged=false;return{}},updateUser:async()=>({})},
-  rpc:async function(n,a){if(n==="ap_me")return{data:{id:"x",nom:"Julien Weber",bareme:{primeRdv:50,maxRdvMois:4,commPct:10,forfaitCommune:150,forfaitClub:80,dureeMois:6,ponctPct:10}}};
-  if(n==="ap_mine")return{data:{apports:ap,commissions:com}};
-  if(n==="ap_check")return{data:/lutz|keller/i.test(a.p_nom)?{libre:false,raison:"Cette structure est déjà réservée par un autre apporteur"}:{libre:true,raison:"Structure libre : vous pouvez la déclarer"}};
-  if(n==="ap_declare"){ap.unshift({id:"n",structure:a.p.structure,type:a.p.type,statut:"Déclaré",declareLe:"2026-12-14"});return{data:{statut:"Déclaré",raison:"ok"}}}}}}};
-  
+  var DEMO_SB = { createClient: function () {
+    var logged = false;
+    var ap = [
+      { id: "a1", structure: "Transports Keller", type: "Entreprise", ville: "Brumath", contact: "Marc Keller, président", statut: "RDV pris", declareLe: "2026-12-03", expireLe: "2027-06-03", rdvLe: "2026-12-18" },
+      { id: "a2", structure: "Imprimerie Moder", type: "Entreprise", ville: "Pfaffenhoffen", contact: "Luc Weber, directeur", statut: "Déclaré", declareLe: "2026-12-14", expireLe: "2027-06-14" },
+      { id: "a3", structure: "FC Seltz", type: "Club ou association", ville: "Seltz", contact: "Le président du club", statut: "Enregistré", declareLe: "2026-12-08", expireLe: "2027-06-08" },
+      { id: "a4", structure: "Garage Hertzog", type: "Entreprise", ville: "Bouxwiller", statut: "Signé", declareLe: "2026-09-15", signeLe: "2026-10-20", expireLe: "2027-03-15" },
+      { id: "a5", structure: "Basket Club Brumath", type: "Club ou association", ville: "Brumath", statut: "Signé", declareLe: "2026-10-01", signeLe: "2026-11-12", expireLe: "2027-04-01" },
+      { id: "a6", structure: "Boulangeries Lutz", type: "Entreprise", ville: "Haguenau", statut: "Refusé (déjà connu)", declareLe: "2026-12-10", refusMotif: "Only One est déjà en contact avec cette structure" }
+    ];
+    var com = [
+      { nature: "Commission, mensualité 2 sur 12", structure: "Garage Hertzog", montant: 59, statut: "À payer", creeLe: "2026-12-05" },
+      { nature: "Forfait club", structure: "Basket Club Brumath", montant: 150, statut: "Payée", creeLe: "2026-11-20", payeeLe: "2026-12-04" },
+      { nature: "Commission, mensualité 1 sur 12", structure: "Garage Hertzog", montant: 59, statut: "Payée", creeLe: "2026-11-05", payeeLe: "2026-11-28" },
+      { nature: "Commission, mensualités 3 à 12", structure: "Garage Hertzog", montant: 590, statut: "En attente d'encaissement", creeLe: "2026-10-20" }
+    ];
+    return {
+      auth: { getSession: async function () { return { data: { session: logged ? {} : null } }; }, signInWithPassword: async function () { logged = true; return {}; }, signOut: async function () { logged = false; return {}; }, updateUser: async function () { return {}; } },
+      rpc: async function (n, a) {
+        if (n === "ap_me") return { data: { id: "demo", nom: "Roman Renckel", forme: "Particulier occasionnel", bareme: { primeRdv: 0, maxRdvMois: 0, commPct: 10, forfaitCommune: 0, forfaitClub: 150, dureeMois: 6, ponctPct: 0 } } };
+        if (n === "ap_mine") return { data: { apports: ap, commissions: com } };
+        if (n === "ap_check") {
+          var v = String(a.p_nom || "").toLowerCase();
+          if (/lutz/.test(v)) return { data: { libre: false, raison: "Only One est déjà en contact avec cette structure" } };
+          if (/keller|moder|seltz|hertzog/.test(v)) return { data: { libre: false, raison: "Vous avez déjà déclaré cette structure" } };
+          if (/vogel/.test(v)) return { data: { libre: false, raison: "Cette structure est déjà cliente d’Only One" } };
+          if (/fischer/.test(v)) return { data: { libre: false, raison: "Cette structure est déjà réservée par un autre apporteur" } };
+          return { data: { libre: true, raison: "Structure libre : vous pouvez la déclarer" } };
+        }
+        if (n === "ap_declare") { ap.unshift({ id: "n" + ap.length, structure: a.p.structure, type: a.p.type, ville: a.p.ville, contact: a.p.contact, statut: "Déclaré", declareLe: today() }); return { data: { statut: "Déclaré", raison: "ok" } }; }
+        return { data: null };
+      }
+    };
+  } };
   (async function () {
     if (DEMO) {
       sb = DEMO_SB.createClient();
