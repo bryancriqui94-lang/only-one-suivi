@@ -292,7 +292,22 @@ input,select,textarea,.tabs button{background:#171214}
   document.addEventListener("visibilitychange", function () { if (!document.hidden && me) refresh(false); });
   setInterval(function () { if (me && !document.hidden) refresh(false); }, 90000);
 
+  var DEMO = /[?&]demo(=|&|$)/.test(location.search);
+  var DEMO_SB={createClient:function(){var logged=false;var ap=[{id:"a1",structure:"Transports Keller",type:"Entreprise",ville:"Brumath",contact:"Marc Keller, président",statut:"RDV pris",declareLe:"2026-12-02",expireLe:"2027-06-02",rdvLe:"2026-12-17"},{id:"a2",structure:"Imprimerie Moder",type:"Entreprise",ville:"Pfaffenhoffen",statut:"Déclaré",declareLe:"2026-12-14",expireLe:"2027-06-14"},{id:"a3",structure:"Garage Hertzog",type:"Entreprise",statut:"Signé",declareLe:"2026-10-02",signeLe:"2026-11-20",expireLe:"2027-04-02"},{id:"a4",structure:"Boulangeries Lutz",type:"Entreprise",statut:"Refusé (déjà connu)",declareLe:"2026-12-10",refusMotif:"Only One est déjà en contact avec cette structure"}];
+  var com=[{nature:"Prime de rendez vous",structure:"Transports Keller",montant:50,statut:"À payer",creeLe:"2026-12-10"},{nature:"Commission 1re année",structure:"Garage Hertzog",montant:290,statut:"Payée",creeLe:"2026-11-20",payeeLe:"2026-12-05"},{nature:"Commission 1re année",structure:"Garage Hertzog",montant:120,statut:"En attente d'encaissement",creeLe:"2026-11-20"}];
+  return {auth:{getSession:async()=>({data:{session:logged?{}:null}}),signInWithPassword:async()=>{logged=true;return{}},signOut:async()=>{logged=false;return{}},updateUser:async()=>({})},
+  rpc:async function(n,a){if(n==="ap_me")return{data:{id:"x",nom:"Julien Weber",bareme:{primeRdv:50,maxRdvMois:4,commPct:10,forfaitCommune:150,forfaitClub:80,dureeMois:6,ponctPct:10}}};
+  if(n==="ap_mine")return{data:{apports:ap,commissions:com}};
+  if(n==="ap_check")return{data:/lutz|keller/i.test(a.p_nom)?{libre:false,raison:"Cette structure est déjà réservée par un autre apporteur"}:{libre:true,raison:"Structure libre : vous pouvez la déclarer"}};
+  if(n==="ap_declare"){ap.unshift({id:"n",structure:a.p.structure,type:a.p.type,statut:"Déclaré",declareLe:"2026-12-14"});return{data:{statut:"Déclaré",raison:"ok"}}}}}}};
+  
   (async function () {
+    if (DEMO) {
+      sb = DEMO_SB.createClient();
+      await sb.auth.signInWithPassword({});
+      document.body.insertAdjacentHTML("afterbegin", '<div style="background:#D8B46A;color:#2A0F18;text-align:center;font-size:13px;font-weight:600;padding:7px 12px">Démonstration · données fictives, rien n\'est enregistré</div>');
+      return start();
+    }
     if (!window.supabase || !window.OO_CONFIG) { app.querySelector(".err").textContent = "Connexion impossible pour le moment. Réessayez dans un instant."; return; }
     sb = window.supabase.createClient(window.OO_CONFIG.url, window.OO_CONFIG.anonKey, { auth: { storageKey: "oo-apporteur", persistSession: true } });
     var s = await sb.auth.getSession();
