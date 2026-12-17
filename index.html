@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2105"</script><script src="shim.js?v=1712-2105"></script>
+<script>window.OO_VERSION="1712-2100"</script><script src="shim.js?v=1712-2100"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8626,8 +8626,17 @@ function mxReadHtml(t) {
     t.ms.map((m) => {
       const b = MX.bodies[m.id];
       const tos = (m.to_addrs || []).map((a) => a.name || a.address).join(", ");
-      return '<article class="mx-msg' + (m.dir === "out" ? " out" : "") + '"><div class="mx-mh"><b>' + esc(m.dir === "out" ? "Vous" : m.from_name || m.from_addr) + '</b><span class="hint">' + esc(m.dir === "out" ? "à " + tos : m.from_addr) + '</span><span class="mx-d">' + esc(new Date(m.date).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</span></div>" +
-        (b ? (b.body_html ? '<iframe class="mx-frame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-mxb="' + esc(m.id) + '" title="Contenu du mail"></iframe>' : '<div class="mx-txt">' + esc(b.body_text || "").replace(/\n/g, "<br>") + "</div>") : '<p class="hint">' + esc(m.snippet || "") + "…</p>") +
+      const nm = m.dir === "out" ? "Bryan Criqui" : m.from_name || m.from_addr;
+      const ini = String(nm).replace(/[^A-Za-zÀ-ÿ ]/g, " ").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "?";
+      let txtHtml = "";
+      if (b && !b.body_html) {
+        const lines = String(b.body_text || "").split("\n");
+        let cut = lines.findIndex((l, i) => /^>/.test(l) || /^(Le|On) .{6,120}(a écrit|wrote)\s*:?\s*$/i.test(l) || /^-{2,}\s*(Original|Message d'origine)/i.test(l) || (/^(De|From)\s*:/i.test(l) && i > 0));
+        const main = (cut > 0 ? lines.slice(0, cut) : lines).join("\n").replace(/\n*(Envoyé (à partir )?de(puis)? |Sent from ).{0,40}$/i, "").trim();
+        txtHtml = '<div class="mx-txt">' + esc(main).replace(/\n/g, "<br>") + "</div>" + (cut > 0 ? '<button type="button" class="mx-more" data-mxmore>Afficher l\'historique</button><div class="mx-txt mx-hist" hidden>' + esc(lines.slice(cut).join("\n")).replace(/\n/g, "<br>") + "</div>" : "");
+      }
+      return '<article class="mx-msg' + (m.dir === "out" ? " out" : "") + '"><div class="mx-mh"><span class="mx-av">' + esc(ini) + '</span><div class="mx-who"><b>' + esc(nm) + '</b><span>' + esc(m.dir === "out" ? "à " + tos : m.from_addr) + '</span></div><span class="mx-d">' + esc(new Date(m.date).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</span></div>" +
+        '<div class="mx-paper">' + (b ? (b.body_html ? '<iframe class="mx-frame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-mxb="' + esc(m.id) + '" title="Contenu du mail"></iframe><button type="button" class="mx-more" data-mxmoref hidden>Afficher l\'historique</button>' : txtHtml) : '<p class="hint">' + esc(m.snippet || "") + "…</p>") + "</div>" +
         ((m.atts || []).length ? '<div class="mx-att">' + m.atts.map((a) => "<span>" + esc(a.name) + "</span>").join("") + "</div>" : "") + "</article>";
     }).join("") + mxComposerHtml({ to, subject: subj, short: true, quote: true });
 }
@@ -8648,9 +8657,36 @@ function mxBindRead(t) {
     const b = MX.bodies[f.dataset.mxb];
     if (!b) return;
     const html = String(b.body_html).replace(/<script[\s\S]*?<\/script>/gi, "");
-    f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;font:15px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#1B1718;word-wrap:break-word}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>' + html + "</body></html>";
-    f.addEventListener("load", () => { try { f.style.height = Math.min(4000, f.contentDocument.documentElement.scrollHeight + 8) + "px"; } catch (e) { f.style.height = "600px"; } });
+    f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff}body{font:15px/1.6 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#1B1718;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}p{margin:0 0 .8em}a{color:#5C1A2E}.oo-hide{display:none!important}</style></head><body>' + html + "</body></html>";
+    const size = () => { try { f.style.height = Math.min(6000, f.contentDocument.documentElement.scrollHeight + 4) + "px"; } catch (e) { f.style.height = "600px"; } };
+    f.addEventListener("load", () => {
+      let hidden = [];
+      try {
+        const d = f.contentDocument, B = d.body;
+        // Repère le début de l'historique cité (Gmail, Outlook, Apple Mail, Spark) et le replie
+        let start = d.querySelector(".gmail_quote, blockquote[type=cite], #divRplyFwdMsg, #appendonsend, div[id^=mail-editor-reference-message], .moz-cite-prefix, #reply-intro, div[name=messageReplySection]");
+        if (!start) {
+          const els = [...B.querySelectorAll("div, p, hr, b, span")];
+          start = els.find((e) => e.tagName === "HR" && /De\s*:|From\s*:/i.test((e.parentElement || B).innerText.split(e.textContent).pop() || "")) || els.find((e) => /^\s*(De|From)\s*:/i.test(e.textContent || "") && (e.textContent || "").length < 400 && e !== B);
+        }
+        if (start && start.tagName !== "HR") { const hr = start.previousElementSibling; if (hr && hr.tagName === "HR") start = hr; }
+        if (start) {
+          let n = start;
+          while (n && n.parentElement && n.parentElement !== B && !n.previousSibling && !n.previousElementSibling) n = n.parentElement;
+          for (let x = n; x; x = x.nextSibling) if (x.nodeType === 1) { x.classList.add("oo-hide"); hidden.push(x); } else if (x.nodeType === 3 && x.textContent.trim()) { const sp = d.createElement("span"); sp.className = "oo-hide"; x.replaceWith(sp); sp.appendChild(x); hidden.push(sp); x = sp; }
+        }
+        [...B.querySelectorAll("div, p, span")].forEach((e) => { if (!e.children.length && /^\s*(Envoyé (à partir )?de(puis)? |Sent from my |Obtenir Outlook pour)/i.test(e.textContent || "") && (e.textContent || "").length < 80) e.classList.add("oo-hide"); });
+        [...B.querySelectorAll("a")].forEach((a) => { if (/aka\.ms\/o0ukef|Outlook pour iOS|Outlook for iOS/i.test(a.href + a.textContent)) { const p = a.closest("div, p") || a; if ((p.textContent || "").length < 80) p.classList.add("oo-hide"); } });
+      } catch (e) { hidden = []; }
+      const more = f.parentElement.querySelector("[data-mxmoref]");
+      if (more && hidden.length) {
+        more.hidden = false;
+        more.addEventListener("click", () => { const on = more.dataset.open !== "1"; hidden.forEach((h) => h.classList.toggle("oo-hide", !on)); more.dataset.open = on ? "1" : ""; more.textContent = on ? "Masquer l'historique" : "Afficher l'historique"; size(); });
+      }
+      size(); setTimeout(size, 400);
+    });
   });
+  document.querySelectorAll("[data-mxmore]").forEach((b) => b.addEventListener("click", () => { const h = b.nextElementSibling; const on = h.hidden; h.hidden = !on; b.textContent = on ? "Masquer l'historique" : "Afficher l'historique"; }));
   bindAnnex(t);
 }
 function mxAnnexHtml(t, th) {
@@ -10264,6 +10300,20 @@ html.mx-fs .bnav,html.mx-fs .fab{display:none!important}
 .mx.newm .mx-annex{display:none!important}
 .mx.newm .mx-grid{grid-template-columns:minmax(0,1fr)!important}
 .mx-comp.isnew{border-top:none;margin-top:0;padding-top:4px}
+.mx-msg{border-top:none!important;padding:0!important;margin:0 0 16px}
+.mx-mh{display:flex!important;align-items:center;gap:12px;margin:0 0 10px!important}
+.mx-av{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13.5px;background:var(--gold-wash);color:var(--gold);border:1px solid var(--line)}
+.mx-msg.out .mx-av{background:var(--gold);color:#fff;border-color:var(--gold)}
+.mx-who{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.3}
+.mx-who b{font-weight:600}
+.mx-who span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-paper{background:#fff;color:#1B1718;border-radius:16px;padding:22px 26px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 24px rgba(0,0,0,.08)}
+.mx-paper .mx-txt{color:#1B1718}
+.mx-paper .hint{color:#6B6264}
+.mx-frame{border-radius:0!important;min-height:40px!important;display:block}
+.mx-more{margin-top:12px;background:#F3ECEA;color:#5C1A2E;border:none;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.mx-hist{margin-top:12px;color:#6B6264!important;font-size:13.5px;border-left:2px solid #E3DDD9;padding-left:12px}
+@media(max-width:760px){.mx-paper{padding:16px 16px}}
 </style>
 </body>
 </html>
