@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-1120"</script><script src="shim.js?v=1712-1120"></script>
+<script>window.OO_VERSION="1712-1840"</script><script src="shim.js?v=1712-1840"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -7606,6 +7606,7 @@ function anDrawMap(v, G, mode) {
       const r = comm[sel[0]], cl = cliBy[sel[0]] || [], pr = proBy[sel[0]] || [];
       info = '<section class="panel an-minfo"><div class="hd"><h3>' + esc(sel[1]) + '</h3><button type="button" class="btn-s" id="an-mx">Fermer</button></div>' +
         '<p class="hint">' + (sel[0].startsWith("67") ? "Bas Rhin" : "Haut Rhin") + (r && r.pop ? " · " + anNum(r.pop) + " habitants" : "") + (r && r.interco ? " · " + esc(r.interco) : "") + (home && home[3] && sel[3] ? " · " + Math.round(Math.hypot(sel[3][0] - home[3][0], sel[3][1] - home[3][1]) / km) + " km de chez toi" : "") + "</p>" +
+        '<button type="button" class="primary ae-open" id="an-ents">' + AE_IC + ' Entreprises et commerces</button>' +
         (r ? '<div class="an-mrow"><span class="an-mdot ' + (AN_MAP_ST[r.statut] || "s0") + '"></span><div><b>Mairie : ' + esc(r.statut) + "</b>" + (r.premier ? '<div class="hint">Premier mail le ' + esc(fdate(r.premier)) + (r.relance ? " · relance le " + esc(fdate(r.relance)) : "") + "</div>" : "") + '</div><button type="button" class="btn-s p" id="an-mopen">Ouvrir</button></div>' : '<p class="hint">Cette commune n\'est pas dans ta liste de prospection.</p>') +
         (cl.length ? '<h4>Clients</h4>' + cl.map((c) => '<button type="button" class="an-mrow lk" data-anc="' + esc(c.id) + '"><span class="an-mdot cl"></span><div><b>' + esc(c.nom) + '</b><div class="hint">' + eur(anClientPrestas(c).filter((p) => p.statut === "Payée").reduce((s, p) => s + N(p.montant), 0)) + " encaissés</div></div></button>").join("") : "") +
         (pr.length ? '<h4>Professionnels prospectés</h4>' + pr.map((p) => '<button type="button" class="an-mrow lk" data-anp="' + esc(p.id) + '"><span class="an-mdot pro"></span><div><b>' + esc(p.nom) + '</b><div class="hint">' + esc(p.categorie) + " · " + esc(p.statut) + "</div></div></button>").join("") : "") + "</section>";
@@ -7616,6 +7617,7 @@ function anDrawMap(v, G, mode) {
     s.innerHTML = info + stats + '<section class="panel"><h2>Légende</h2><div class="an-mleg">' + leg + '</div><p class="hint" style="margin:8px 0 0">Pince ou utilise les boutons pour zoomer, touche une commune pour voir le détail.</p></section>';
     const x = $("#an-mx", s); x && x.addEventListener("click", () => { state.anMapSel = null; m.querySelectorAll("path.sel").forEach((p) => p.classList.remove("sel")); side(); });
     const o = $("#an-mopen", s); o && o.addEventListener("click", () => ntSheet(comm[sel[0]]));
+    const ae = $("#an-ents", s); ae && ae.addEventListener("click", () => aeOpen(sel[0], sel[1]));
     s.querySelectorAll("[data-anc]").forEach((b) => b.addEventListener("click", () => { const c = state.clients.find((y) => y.id === b.dataset.anc); c && clientSheet(c); }));
     s.querySelectorAll("[data-anp]").forEach((b) => b.addEventListener("click", () => { const p = pros.find((y) => y.id === b.dataset.anp); p && ntSheet(p); }));
   };
@@ -8317,6 +8319,138 @@ function cPickForPresta(p) {
     (ok.length ? '<div class="list">' + ok.map((c) => '<button type="button" class="item" data-cpk="' + esc(c.id) + '"><span class="t">' + esc(cNom(c)) + '</span><span class="a">' + eur(cSolde(c)) + '</span><span class="m">' + esc(gcNum(c)) + " · reste " + eur(cSolde(c)) + " sur " + eur(c.montant) + (c.statut === "Offerte" ? " · offerte" : "") + "</span></button>").join("") + "</div>"
       : '<div class="empty"><p class="q">Aucune carte avec du solde</p><p>Seules les cartes payées ou offertes, non expirées, apparaissent ici.</p></div>'));
   document.querySelectorAll("[data-cpk]").forEach((b) => b.addEventListener("click", () => carteForm(state.cartes.find((x) => x.id === b.dataset.cpk), { prestaId: p.id })));
+}
+
+
+/* ===== Annuaire des entreprises d'une commune (base SIRENE, API publique de l'État) =====
+   Interrogée à la demande, page par page : rien n'est stocké tant que Bryan n'ajoute pas une fiche à sa prospection. */
+const AE_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-3px"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13.5h.01M15 13.5h.01"/></svg>';
+const AE_SECT = { A: "Agriculture", B: "Industries extractives", C: "Industrie", D: "Énergie", E: "Eau et déchets", F: "Construction et BTP", G: "Commerce et réparation auto", H: "Transport et logistique", I: "Hôtellerie et restauration", J: "Information et communication", K: "Finance et assurance", L: "Immobilier", M: "Conseil, études et activités techniques", N: "Services aux entreprises", O: "Administration publique", P: "Enseignement", Q: "Santé et action sociale", R: "Culture, sport et loisirs", S: "Autres services", T: "Ménages employeurs", U: "Organismes extraterritoriaux" };
+const AE_EFF = { "00": "Sans salarié", "01": "1 ou 2 salariés", "02": "3 à 5 salariés", "03": "6 à 9 salariés", "11": "10 à 19 salariés", "12": "20 à 49 salariés", "21": "50 à 99 salariés", "22": "100 à 199 salariés", "31": "200 à 249 salariés", "32": "250 à 499 salariés", "41": "500 à 999 salariés", "42": "1 000 à 1 999 salariés", "51": "2 000 à 4 999 salariés", "52": "5 000 à 9 999 salariés", "53": "10 000 salariés et plus" };
+const AE_TAILLES = [["", "Toutes les tailles"], ["00", "Sans salarié"], ["01,02,03", "1 à 9 salariés"], ["11,12", "10 à 49 salariés"], ["21,22,31,32,41,42,51,52,53", "50 salariés et plus"]];
+const AE_ST = { insee: "", nom: "", q: "", sect: "", taille: "", page: 1, res: null, err: "", busy: false, seq: 0 };
+const aeTitle = (t) => String(t || "").toLowerCase().replace(/(^|[\s'’\-\/(])([a-zàâäçéèêëîïôöùûüÿ])/g, (m, p, c) => p + c.toUpperCase()).replace(/(\S)\s(De|Du|Des|La|Le|Les|Et|En|Sur|Sous|Aux|Au)(?=\s)/g, (m, a, w) => a + " " + w.toLowerCase()).replace(/\b(D|L)'/g, (m, c) => c.toLowerCase() + "'").replace(/^(d|l)'/, (m, c) => c.toUpperCase() + "'");
+function aeOpen(insee, nom) {
+  Object.assign(AE_ST, { insee, nom, q: "", sect: "", taille: "", page: 1, res: null, err: "" });
+  openSheet(head("Entreprises et commerces · " + nom) + '<div id="ae-root"></div>');
+  $("#sheet-body").classList.add("wide");
+  aeRender();
+  aeFetch();
+}
+async function aeFetch() {
+  const S = AE_ST, my = ++S.seq;
+  S.busy = true; S.err = ""; aeRenderList();
+  const u = new URL("https://recherche-entreprises.api.gouv.fr/search");
+  u.searchParams.set("code_commune", S.insee);
+  u.searchParams.set("etat_administratif", "A");
+  u.searchParams.set("per_page", "25");
+  u.searchParams.set("page", String(S.page));
+  if (S.q.trim()) u.searchParams.set("q", S.q.trim());
+  if (S.sect) u.searchParams.set("section_activite_principale", S.sect);
+  if (S.taille) u.searchParams.set("tranche_effectif_salarie", S.taille);
+  try {
+    let r = await fetch(u.toString());
+    if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 1200)); r = await fetch(u.toString()); }
+    if (my !== S.seq) return;
+    if (!r.ok) throw new Error(r.status === 429 ? "Trop de recherches d'un coup : réessaie dans quelques secondes." : "Le service a répondu avec une erreur (" + r.status + ").");
+    S.res = await r.json();
+  } catch (e) {
+    if (my !== S.seq) return;
+    S.res = null; S.err = e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message) ? e.message : "Le service public des entreprises ne répond pas. Vérifie ta connexion puis réessaie.";
+  }
+  S.busy = false;
+  aeRenderList();
+}
+function aeLocal(r) {
+  const m = (r.matching_etablissements || []).filter((e) => String(e.commune) === AE_ST.insee);
+  const open = m.filter((e) => e.etat_administratif === "A");
+  return open[0] || null;
+}
+function aeKnown(nom, siren) {
+  const sn = String(siren || "").replace(/\s/g, ""), k = normNom(nom);
+  const pros = nt.status === "ok" ? ntAll().filter((x) => x.kind === "pros") : [];
+  const p = pros.find((x) => (sn && String(x.siren || "").replace(/\s/g, "") === sn) || (k && normNom(x.nom) === k));
+  if (p) return { t: "Dans ta prospection", open: () => ntSheet(p) };
+  const c = state.clients.find((x) => normNom(x.nom) === k);
+  if (c) return { t: "Déjà cliente", open: () => clientSheet(c) };
+  return null;
+}
+function aeCa(r) {
+  const f = r.finances;
+  if (!f || typeof f !== "object") return null;
+  const y = Object.keys(f).sort().pop();
+  const ca = y && f[y] && f[y].ca;
+  if (!(Number(ca) > 0)) return null;
+  const n = Number(ca);
+  return { y, txt: n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString("fr-FR") + " M€" : Math.round(n / 1000).toLocaleString("fr-FR") + " k€" };
+}
+function aeDir(r) {
+  const d = (r.dirigeants || []).find((x) => x.type_dirigeant === "personne physique") || (r.dirigeants || [])[0];
+  if (!d) return null;
+  const nom = d.type_dirigeant === "personne physique" ? aeTitle([d.prenoms ? String(d.prenoms).split(/[\s,]+/)[0] : "", d.nom].filter(Boolean).join(" ")) : aeTitle(d.denomination || "");
+  return nom ? { nom, fonction: d.qualite || "" } : null;
+}
+function aeRender() {
+  const S = AE_ST, root = $("#ae-root");
+  if (!root) return;
+  root.innerHTML = '<div class="ae-tools"><input id="ae-q" type="search" placeholder="Chercher un nom, une activité…" value="' + esc(S.q) + '">' +
+    '<select id="ae-s"><option value="">Tous les secteurs</option>' + Object.entries(AE_SECT).map(([k, l]) => '<option value="' + k + '"' + (S.sect === k ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select>" +
+    '<select id="ae-t">' + AE_TAILLES.map(([k, l]) => '<option value="' + k + '"' + (S.taille === k ? " selected" : "") + ">" + esc(l) + "</option>").join("") + "</select></div>" +
+    '<div id="ae-list"></div><p class="hint" style="margin:14px 0 0">Source : répertoire officiel des entreprises (INSEE, annuaire des entreprises de l\'État), à jour en continu. Pas de mails ni de téléphones dans cette base : ton agent les cherche pour les fiches que tu ajoutes.</p>';
+  let tm = null;
+  $("#ae-q").addEventListener("input", (e) => { clearTimeout(tm); tm = setTimeout(() => { S.q = e.target.value; S.page = 1; aeFetch(); }, 450); });
+  $("#ae-s").addEventListener("change", (e) => { S.sect = e.target.value; S.page = 1; aeFetch(); });
+  $("#ae-t").addEventListener("change", (e) => { S.taille = e.target.value; S.page = 1; aeFetch(); });
+}
+function aeRenderList() {
+  const S = AE_ST, box = $("#ae-list");
+  if (!box) return;
+  if (S.busy && !S.res) { box.innerHTML = '<p class="hint ae-msg">Recherche des entreprises de ' + esc(S.nom) + "…</p>"; return; }
+  if (S.err) { box.innerHTML = '<div class="ae-msg"><p class="hint">' + esc(S.err) + '</p><button type="button" class="btn-s" id="ae-retry">Réessayer</button></div>'; $("#ae-retry").addEventListener("click", aeFetch); return; }
+  const R0 = S.res || { results: [], total_results: 0, total_pages: 0 };
+  const rows = (R0.results || []).map((r) => ({ r, loc: aeLocal(r) })).filter((x) => x.loc);
+  const hidden = (R0.results || []).length - rows.length;
+  const tot = Number(R0.total_results) || 0, pages = Math.max(1, Number(R0.total_pages) || 1);
+  box.innerHTML = '<div class="ae-count">' + (S.busy ? "Mise à jour…" : tot.toLocaleString("fr-FR") + (tot > 1 ? " structures trouvées" : " structure trouvée")) + (hidden > 0 ? '<span class="hint"> · ' + hidden + " établissement" + (hidden > 1 ? "s fermés masqués" : " fermé masqué") + " sur cette page</span>" : "") + "</div>" +
+    (rows.length ? '<div class="ae-grid">' + rows.map(({ r, loc }, i) => {
+      const ens = (loc.liste_enseignes || []).filter(Boolean)[0];
+      const nom = aeTitle(r.nom_complet || r.nom_raison_sociale || "");
+      const eff = AE_EFF[loc.tranche_effectif_salarie] || AE_EFF[r.tranche_effectif_salarie] || "";
+      const ca = aeCa(r), dir = aeDir(r), kn = aeKnown(nom, r.siren);
+      const ei = r.complements && r.complements.est_entrepreneur_individuel;
+      const tags = [AE_SECT[r.section_activite_principale] || "", loc.activite_principale ? "NAF " + loc.activite_principale : "", eff, ca ? "CA " + ca.txt + " (" + ca.y + ")" : "", loc.date_creation ? "depuis " + String(loc.date_creation).slice(0, 4) : "", ei ? "Entrepreneur individuel" : "", loc.est_siege === false ? "Établissement secondaire" : ""].filter(Boolean);
+      return '<article class="ae-card"><div class="ae-h"><b>' + esc(ens ? aeTitle(ens) : nom) + "</b>" + (ens && aeTitle(ens) !== nom ? '<small>' + esc(nom) + "</small>" : "") + "</div>" +
+        '<div class="ae-a">' + esc(aeTitle(loc.adresse || "")) + "</div>" +
+        '<div class="ae-tags">' + tags.map((t) => "<span>" + esc(t) + "</span>").join("") + "</div>" +
+        (dir ? '<div class="ae-d">' + esc(dir.nom) + (dir.fonction ? " · " + esc(dir.fonction) : "") + "</div>" : "") +
+        '<div class="ae-b">' + (kn ? '<button type="button" class="ghost" data-aek="' + i + '">' + esc(kn.t) + "</button>" : '<button type="button" class="primary" data-aea="' + i + '">Ajouter à ma prospection</button>') +
+        '<a class="ghost btnlike" href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + esc(r.siren) + '" target="_blank" rel="noopener">Fiche officielle</a></div></article>';
+    }).join("") + "</div>"
+      : '<p class="hint ae-msg">' + (tot ? "Rien d'ouvert sur cette page dans cette commune." : "Aucune structure trouvée avec ces filtres.") + "</p>") +
+    (pages > 1 ? '<div class="ae-pg"><button type="button" class="btn-s" id="ae-prev"' + (S.page <= 1 ? " disabled" : "") + '>Précédente</button><span>Page ' + S.page + " sur " + Math.min(pages, 400).toLocaleString("fr-FR") + '</span><button type="button" class="btn-s" id="ae-next"' + (S.page >= Math.min(pages, 400) ? " disabled" : "") + ">Suivante</button></div>" : "");
+  const pv = $("#ae-prev"), nx = $("#ae-next");
+  if (pv) pv.addEventListener("click", () => { S.page--; aeFetch(); $("#sheet-body").scrollTop = 0; });
+  if (nx) nx.addEventListener("click", () => { S.page++; aeFetch(); $("#sheet-body").scrollTop = 0; });
+  box.querySelectorAll("[data-aek]").forEach((b) => b.addEventListener("click", () => { const x = rows[+b.dataset.aek]; const kn = aeKnown(aeTitle(x.r.nom_complet || ""), x.r.siren); kn && kn.open(); }));
+  box.querySelectorAll("[data-aea]").forEach((b) => b.addEventListener("click", async () => {
+    const { r, loc } = rows[+b.dataset.aea];
+    const ens = (loc.liste_enseignes || []).filter(Boolean)[0];
+    const nom = aeTitle(ens || r.nom_complet || r.nom_raison_sociale || "");
+    const ville = aeTitle(loc.libelle_commune || S.nom), ca = aeCa(r), dir = aeDir(r);
+    const sir = String(r.siren || ""), sirF = sir.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
+    const adr = aeTitle(String(loc.adresse || "").replace(new RegExp("\\s*" + (loc.code_postal || "#") + ".*$"), ""));
+    const base0 = "p_" + normNom(nom + " " + ville).replace(/\s+/g, "_").slice(0, 50);
+    const pros = nt.status === "ok" ? ntAll() : [];
+    const id = pros.some((x) => x.id === base0) ? base0 + "_" + sir.slice(-4) : base0;
+    const d = { nom, categorie: "Entreprise", statut: "À contacter", valide: false, ville, cp: loc.code_postal || "", adresse: adr, secteur: [AE_SECT[r.section_activite_principale], loc.activite_principale ? "NAF " + loc.activite_principale : ""].filter(Boolean).join(" · "),
+      effectif: (AE_EFF[loc.tranche_effectif_salarie] || AE_EFF[r.tranche_effectif_salarie] || "").replace(/ salariés?$/, ""), ca: ca ? ca.txt : "", caAnnee: ca ? ca.y : "", siren: sirF, creation: String(r.date_creation || "").slice(0, 4),
+      dirigeant: dir ? dir.nom : "", fonction: dir ? dir.fonction : "", contacts: dir ? [{ nom: dir.nom, fonction: dir.fonction || "Dirigeant", linkedin: "" }] : [],
+      email: "", tel: "", site: "", linkedin: "", notes: "Ajoutée depuis la carte (" + S.nom + "), répertoire officiel des entreprises. À compléter : mail et téléphone.",
+      source: "https://annuaire-entreprises.data.gouv.fr/entreprise/" + sir, premier: "", relance: "", rdv_fixe: false, cree: iso(), maj: iso() };
+    b.disabled = true;
+    try { await base.collection("prospects_pros").doc(id).set(d); toast(nom + " ajoutée à ta prospection"); b.outerHTML = '<button type="button" class="ghost" disabled>Ajoutée</button>'; }
+    catch (e) { b.disabled = false; toast(errMsg(e)); }
+  }));
 }
 
 
@@ -9710,6 +9844,22 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .cu-m{font-weight:600;white-space:nowrap}
 .cu-x{padding:4px 10px;font-size:13px}
 .cu-add{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.ae-open{width:100%;margin:6px 0 10px;justify-content:center}
+.ae-tools{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
+@media(max-width:760px){.ae-tools{grid-template-columns:1fr}}
+.ae-count{font-weight:600;margin:0 0 10px}
+.ae-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.ae-card{border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--card,transparent)}
+.ae-h b{font-size:16px;display:block;line-height:1.3}
+.ae-h small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ae-a{font-size:13.5px;color:var(--muted)}
+.ae-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ae-tags span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.ae-d{font-size:13.5px}
+.ae-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.ae-b .btnlike{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--gold)}
+.ae-pg{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 0}
+.ae-msg{padding:24px 0;text-align:center}
 </style>
 </body>
 </html>
