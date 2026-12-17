@@ -78,6 +78,11 @@ const imapDate = (d: Date) => d.getUTCDate() + "-" + MON[d.getUTCMonth()] + "-" 
 const OWNER = "bryancriquipro@gmail.com";
 const DOMAIN = "onlyoneconciergerie.com";
 const ME = "bryan@onlyoneconciergerie.com";
+// Autres adresses dont les mails sont transférés vers la boîte pro (ex. l'ancienne adresse Gmail)
+const ALIASES = ["bryancriquipro@gmail.com"];
+const isPro = (x: string) => x.endsWith("@" + DOMAIN) || ALIASES.includes(x);
+const crits = [...["TO", "CC", "FROM"].map((k) => k + ' "' + DOMAIN + '"'), ...ALIASES.flatMap((a) => ["TO", "CC"].map((k) => k + ' "' + a + '"')), ...ALIASES.map((a) => 'HEADER X-Forwarded-For "' + a + '"')];
+const PRO_SEARCH = crits.slice(0, -1).reduceRight((acc, c) => "OR " + c + " " + acc, crits[crits.length - 1]);
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-mail-cron",
@@ -140,7 +145,7 @@ async function syncFolder(im: Imap, f: { key: string; path: string }, budget: { 
     return it ? it.text.replace(/^\* SEARCH/i, "").trim().split(/\s+/).filter(Boolean).map(Number) : [];
   };
   // Seulement les mails Only One : la boîte iCloud contient aussi les mails personnels, qui ne sont jamais lus.
-  const PRO = 'OR OR TO "' + DOMAIN + '" CC "' + DOMAIN + '" FROM "' + DOMAIN + '"';
+  const PRO = PRO_SEARCH;
   let uids: number[] = !last
     ? (await search("SINCE " + imapDate(new Date(Date.now() - FIRST_DAYS * 864e5)) + " " + PRO)).sort((a, b) => a - b).slice(-FIRST_MAX)
     : (await search("UID " + (last + 1) + ":* " + PRO)).filter((u) => u > last).sort((a, b) => a - b);
@@ -178,7 +183,8 @@ async function syncFolder(im: Imap, f: { key: string; path: string }, budget: { 
       });
       if (uid > last) last = uid;
       const all = [from.address, ...addrs(p.to).map((x) => x.address), ...addrs(p.cc).map((x) => x.address)];
-      if (!all.some((x) => x.endsWith("@" + DOMAIN))) rows.pop();
+      const fwd = String(((p.headers || []).find((x: Any) => x.key === "x-forwarded-for") || {}).value || "").toLowerCase();
+      if (!all.some(isPro) && !ALIASES.some((a) => fwd.includes(a))) rows.pop();
     }
     if (rows.length) {
       const { error } = await admin.from("mails").upsert(rows, { onConflict: "id" });
