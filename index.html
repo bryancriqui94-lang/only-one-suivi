@@ -8694,7 +8694,7 @@ function mxParseAddrs(v) {
 }
 function mxComposerHtml(o) {
   const d = MX.draft[MX.sel] || {};
-  return '<section class="mx-comp' + (o.isNew ? " isnew" : "") + '" id="mx-comp">' + (o.isNew ? "" : '<div class="mx-ch">Ta réponse</div>')' +
+  return '<section class="mx-comp' + (o.isNew ? " isnew" : "") + '" id="mx-comp">' + (o.isNew ? "" : '<div class="mx-ch">Ta réponse</div>') +
     '<label>À<input id="mxc-to" value="' + esc(d.to != null ? d.to : o.to || "") + '" placeholder="nom@entreprise.fr" autocomplete="off"></label>' +
     '<label>Copie (facultatif)<input id="mxc-cc" value="' + esc(d.cc || "") + '" autocomplete="off"></label>' +
     '<label>Objet<input id="mxc-subj" value="' + esc(d.subject != null ? d.subject : o.subject || "") + '"></label>' +
