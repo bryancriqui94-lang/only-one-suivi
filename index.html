@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2153"</script><script src="shim.js?v=1712-2153"></script>
+<script>window.OO_VERSION="1712-2205"</script><script src="shim.js?v=1712-2205"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8534,7 +8534,11 @@ async function mxSettings() {
     '<p class="hint">Le mot de passe est rangé dans le coffre chiffré de ton serveur : il n\'est jamais affiché, ni gardé dans l\'appli. Pour le changer, crée un nouveau mot de passe d\'application sur appleid.apple.com, colle le ici, puis supprime l\'ancien chez Apple.</p>' +
     '<form id="mxs-f" novalidate><label>Adresse iCloud d\'origine<input id="mxs-u" type="email" value="' + esc(cur.user || "") + '" placeholder="prenom.nom@icloud.com"></label>' +
     '<label>Nouveau mot de passe d\'application<input id="mxs-p" type="password" autocomplete="off" placeholder="' + (cur.pass ? "Déjà enregistré : laisse vide pour le garder" : "xxxx-xxxx-xxxx-xxxx") + '"></label>' +
-    '<p class="hint" id="mxs-e" hidden></p><div class="actions"><button type="submit" class="primary">Enregistrer et tester</button></div></form>');
+    '<p class="hint" id="mxs-e" hidden></p><div class="actions"><button type="submit" class="primary">Enregistrer et tester</button></div></form>' +
+    '<fieldset style="margin-top:18px"><legend>Notifications sur ce ' + esc(pushDevice()) + '</legend><p class="hint" id="mxs-ps">…</p><div class="actions" style="justify-content:flex-start"><button type="button" class="ghost" id="mxs-ptest">Envoyer une notification de test</button><button type="button" class="ghost" id="mxs-poff">Couper sur cet appareil</button></div></fieldset>');
+  pushState().then((p) => { const el = $("#mxs-ps"); if (el) el.textContent = { on: "Activées : tu reçois une notification à chaque nouveau mail.", off: "Pas encore activées : utilise le bouton en haut de l'onglet Mails.", install: "Installe l'appli sur l'écran d'accueil pour pouvoir les activer.", denied: "Bloquées dans les réglages de l'appareil.", unsupported: "Ce navigateur ne gère pas les notifications.", demo: "Indisponibles en mode démo." }[p] || ""; });
+  $("#mxs-ptest").addEventListener("click", async () => { const r = await window.OO_SB.functions.invoke("mail-sync", { body: { action: "pushtest" } }); toast(r.error ? "Envoi du test impossible" : (r.data && r.data.sent ? "Notification envoyée à " + r.data.sent + " appareil" + (r.data.sent > 1 ? "s" : "") : "Aucun appareil inscrit pour l'instant")); });
+  $("#mxs-poff").addEventListener("click", async () => { await pushDisable(); const el = $("#mxs-ps"); if (el) el.textContent = "Coupées sur cet appareil."; });
   $("#mxs-f").addEventListener("submit", async (e) => {
     e.preventDefault();
     const er = $("#mxs-e"), u = $("#mxs-u").value.trim(), pw = $("#mxs-p").value.trim();
@@ -8572,6 +8576,68 @@ document.addEventListener("visibilitychange", () => {
   mxLastWake = Date.now();
   window.OO_SB.functions.invoke("mail-sync", { body: { action: "sync" } }).then(() => mxLoad(true)).then(() => { const a = document.activeElement; if (state.view === "mails" && !(a && a.closest && a.closest("#mx-comp"))) mxPaint(); }).catch(() => {});
 });
+// ===== Notifications sur iPhone, iPad et ordinateur (Web Push) =====
+const OO_VAPID = "BEYOHB_jWxmro62NcSsdmb5qVSWPHPFqgD7eFUapwXiv8oA6nCluoXmOEyzPaz9noonHd7W8N_BKXrtyixGGmFQ";
+const pushIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const pushStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushDevice = () => /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : /Mac/.test(navigator.platform) ? "Mac" : "Ordinateur";
+async function pushState() {
+  if (window.OO_DEMO) return "demo";
+  if (!pushOk()) return pushIOS() && !pushStandalone() ? "install" : "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription()); return sub ? "on" : "off"; } catch (e) { return "off"; }
+}
+function pushKey() { const t = OO_VAPID.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(t + "=".repeat((4 - (t.length % 4)) % 4)); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
+async function pushEnable(btn) {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("Notifications refusées sur cet appareil"); MX.push = await pushState(); mxPaint(); return; }
+    if (btn) { btn.disabled = true; btn.textContent = "Activation…"; }
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey() }));
+    const j = sub.toJSON();
+    const r = await window.OO_SB.from("push_subs").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, appareil: pushDevice() });
+    if (r.error) throw new Error(r.error.message);
+    MX.push = "on";
+    toast("Notifications activées sur ton " + pushDevice());
+    window.OO_SB.functions.invoke("mail-sync", { body: { action: "pushtest" } }).catch(() => {});
+  } catch (e) { toast("Activation impossible : " + (e.message || e)); }
+  if (state.view === "mails") mxPaint();
+}
+async function pushDisable() {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && (await reg.pushManager.getSubscription());
+    if (sub) { await window.OO_SB.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
+    MX.push = "off"; toast("Notifications coupées sur cet appareil");
+  } catch (e) { toast("Pas pu couper les notifications"); }
+}
+function pushBanner() {
+  const p = MX.push;
+  if (p === "off") return '<div class="mx-push"><div><b>Reçois une notification à chaque nouveau mail</b><span>Sur ce ' + esc(pushDevice()) + ', même quand l\'appli est fermée.</span></div><button type="button" class="primary" id="mx-pushon">Activer les notifications</button></div>';
+  if (p === "install") return '<div class="mx-push"><div><b>Pour recevoir les notifications sur ton ' + esc(pushDevice()) + '</b><span>Dans Safari, touche Partager puis « Sur l\'écran d\'accueil », puis ouvre l\'appli depuis sa nouvelle icône.</span></div></div>';
+  if (p === "denied") return '<div class="mx-push"><div><b>Les notifications sont bloquées sur cet appareil</b><span>Autorise les dans Réglages, Notifications, Only One, puis reviens ici.</span></div></div>';
+  return "";
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "oo-open") mxOpenUrl(e.data.url); });
+}
+function mxOpenUrl(url) {
+  let mx = "";
+  try { mx = new URL(url, location.href).searchParams.get("mx") || ""; } catch (e) {}
+  if (location.hash !== "#mails") location.hash = "mails";
+  const go = () => { if (mx && MX.list && MX.list.some((m) => (m.thread_key || m.id) === mx)) mxOpen(mx); else if (state.view === "mails") mxPaint(); };
+  mxLoad(true).then(go).catch(go);
+}
+(function () {
+  const mx = new URLSearchParams(location.search).get("mx");
+  if (!mx) return;
+  try { history.replaceState(null, "", location.pathname + "#mails"); } catch (e) {}
+  setTimeout(function wait() { if (!window.OO_SB || !state.clients) return setTimeout(wait, 800); mxOpenUrl("./?mx=" + encodeURIComponent(mx)); }, 1500);
+})();
 function renderMails(v) {
   v.innerHTML = '<div class="mx" id="mx"></div>';
   if (MX.list === null && !MX.loading) mxLoad().then(() => { if (state.view === "mails") mxPaint(); });
@@ -8594,7 +8660,7 @@ function mxPaint() {
   root.className = "mx" + ((sel || isNew) ? " reading" : "") + (isNew ? " newm" : "") + (MX.full ? " full" : "");
   root.innerHTML =
     '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + " · relève automatique toutes les 30 secondes" + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-sync">Relever</button><button type="button" class="ghost" id="mx-full">' + (MX.full ? "Quitter le plein écran" : "Plein écran") + '</button><button type="button" class="primary" id="mx-new">Nouveau mail</button></div></div>' +
-    (MX.err ? '<div class="notice"><p>' + esc(MX.err) + "</p></div>" : "") +
+    (MX.err ? '<div class="notice"><p>' + esc(MX.err) + "</p></div>" : "") + pushBanner() +
     '<div class="mx-grid"><section class="mx-list"><input type="search" class="search" id="mx-q" placeholder="Chercher un mail, un nom, une entreprise…" value="' + esc(MX.q) + '" data-keep><div class="tools mx-chips">' + chips.map(([k, l]) => '<button type="button" class="chip" aria-pressed="' + (MX.filt === k) + '" data-mxf="' + k + '">' + esc(l) + "</button>").join("") + "</div>" +
     (MX.list === null || MX.loading ? '<p class="hint mx-empty">Chargement des mails…</p>' : vis.length ? vis.map((t) => {
       const nm = t.ent ? t.ent.nom : t.who.name || t.who.addr;
@@ -8604,6 +8670,8 @@ function mxPaint() {
     '<aside class="mx-annex">' + (sel ? mxAnnexHtml(sel, th) : "") + "</aside></div>";
   $("#mx-sync").addEventListener("click", (e) => mxSyncNow(e.currentTarget));
   const st0 = $("#mx-set"); st0 && st0.addEventListener("click", mxSettings);
+  const pon = $("#mx-pushon"); pon && pon.addEventListener("click", (e) => pushEnable(e.currentTarget));
+  if (MX.push === undefined) { MX.push = null; pushState().then((p) => { MX.push = p; if (state.view === "mails" && p !== "on") mxPaint(); }); }
   $("#mx-full").addEventListener("click", () => { MX.full = !MX.full; document.documentElement.classList.toggle("mx-fs", MX.full); mxPaint(); });
   $("#mx-new").addEventListener("click", () => { MX.sel = "__new"; mxPaint(); const t = $("#mxc-to"); t && t.focus(); });
   if (isNew) mxBindComposer(null);
@@ -10330,6 +10398,9 @@ html.mx-fs .bnav,html.mx-fs .fab{display:none!important}
 .mx-hist{margin-top:12px;color:#6B6264!important;font-size:13.5px;border-left:2px solid #E3DDD9;padding-left:12px}
 @media(max-width:760px){.mx-paper{padding:16px 16px}}
 .mx-setl{display:block;margin:14px auto 4px;background:none;border:none;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer}
+.mx-push{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid var(--line);background:var(--gold-wash);border-radius:16px;padding:12px 16px;margin:0 0 14px}
+.mx-push div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.mx-push span{font-size:13px;color:var(--muted)}
 </style>
 </body>
 </html>

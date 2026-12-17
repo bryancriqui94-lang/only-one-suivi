@@ -101,7 +101,7 @@ const clean = (id: string | undefined | null) => (id ? String(id).trim().replace
 async function creds() {
   const { data, error } = await admin.rpc("mail_creds");
   if (error) throw new Error("Lecture des identifiants impossible : " + error.message);
-  return data as { user: string | null; pass: string | null; cron: string | null };
+  return data as { user: string | null; pass: string | null; cron: string | null; vapid: string | null };
 }
 
 async function connect(c: { user: string | null; pass: string | null }) {
@@ -245,6 +245,68 @@ async function sendMail(im: Imap, body: Any) {
   return { id: j.id, messageId, copie };
 }
 
+// ===== Notifications (Web Push, chiffrement aes128gcm + VAPID, WebCrypto natif) =====
+const te = new TextEncoder();
+const cat = (...a: (Uint8Array | number[])[]) => { const n = a.reduce((s, x) => s + x.length, 0); const o = new Uint8Array(n); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const b64u = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = (s: string) => { const t = s.replace(/-/g, "+").replace(/_/g, "/"); const p = t + "=".repeat((4 - (t.length % 4)) % 4); return Uint8Array.from(atob(p), (c) => c.charCodeAt(0)); };
+async function hmac(key: Uint8Array, data: Uint8Array) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, data));
+}
+async function vapidAuth(endpoint: string, jwk: Any) {
+  const head = b64u(te.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const body = b64u(te.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:" + ME })));
+  const key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y, d: jwk.d, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(head + "." + body)));
+  const pub = cat([4], unb64u(jwk.x), unb64u(jwk.y));
+  return "vapid t=" + head + "." + body + "." + b64u(sig) + ", k=" + b64u(pub);
+}
+async function encryptPush(payload: string, p256dh: string, auth: string) {
+  const ua = unb64u(p256dh), authS = unb64u(auth);
+  const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, kp.privateKey, 256));
+  const prkKey = await hmac(authS, shared);
+  const ikm = (await hmac(prkKey, cat(te.encode("WebPush: info\0"), ua, asPub, [1]))).slice(0, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, cat(te.encode("Content-Encoding: aes128gcm\0"), [1]))).slice(0, 16);
+  const nonce = (await hmac(prk, cat(te.encode("Content-Encoding: nonce\0"), [1]))).slice(0, 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(te.encode(payload), [2])));
+  return cat(salt, [0, 0, 16, 0], [65], asPub, ct);
+}
+async function pushAll(vapid: string | null, msg: Any) {
+  if (!vapid) return { sent: 0, err: "cle absente" };
+  const jwk = JSON.parse(vapid);
+  const { data: subs } = await admin.from("push_subs").select("*");
+  let sent = 0;
+  for (const s of subs || []) {
+    try {
+      const body = await encryptPush(JSON.stringify(msg), s.p256dh, s.auth);
+      const r = await fetch(s.endpoint, { method: "POST", headers: { Authorization: await vapidAuth(s.endpoint, jwk), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" }, body });
+      if (r.status === 404 || r.status === 410) { await admin.from("push_subs").delete().eq("endpoint", s.endpoint); continue; }
+      if (r.ok) { sent++; await admin.from("push_subs").update({ last_ok: new Date().toISOString(), last_error: null }).eq("endpoint", s.endpoint); }
+      else await admin.from("push_subs").update({ last_error: r.status + " " + (await r.text()).slice(0, 200) }).eq("endpoint", s.endpoint);
+    } catch (e) { await admin.from("push_subs").update({ last_error: String((e as Error).message).slice(0, 200) }).eq("endpoint", s.endpoint); }
+  }
+  return { sent };
+}
+async function notifyNew(vapid: string | null) {
+  const { data } = await admin.from("mails").update({ notified: true }).eq("notified", false).eq("dir", "in").select("id,from_name,from_addr,subject,snippet,thread_key,date");
+  await admin.from("mails").update({ notified: true }).eq("notified", false);
+  const fresh = (data || []).filter((m: Any) => Date.now() - new Date(m.date).getTime() < 6 * 36e5).sort((a: Any, b: Any) => String(b.date).localeCompare(String(a.date)));
+  if (!fresh.length) return 0;
+  if (fresh.length > 3) {
+    await pushAll(vapid, { title: fresh.length + " nouveaux mails", body: fresh.slice(0, 3).map((m: Any) => (m.from_name || m.from_addr) + " : " + (m.subject || "")).join("\n"), url: "./#mails", tag: "oo-mails" });
+  } else {
+    for (const m of fresh) await pushAll(vapid, { title: m.from_name || m.from_addr, body: [m.subject, m.snippet].filter(Boolean).join("\n").slice(0, 180), url: "./?mx=" + encodeURIComponent(m.thread_key || m.id) + "#mails", tag: m.id });
+  }
+  return fresh.length;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   let c: Any;
@@ -260,6 +322,11 @@ Deno.serve(async (req: Request) => {
   let body: Any = {};
   try { body = await req.json(); } catch (_e) { body = {}; }
   const action = body.action || "sync";
+  if (action === "pushtest") {
+    if (cronTok) return json({ error: "acces" }, 403);
+    const r = await pushAll(c.vapid, { title: "Only One", body: "Les notifications fonctionnent sur cet appareil.", url: "./#mails", tag: "oo-test" });
+    return json({ ok: true, ...r });
+  }
   let client: Any = null;
   try {
     client = await connect(c);
@@ -281,7 +348,9 @@ Deno.serve(async (req: Request) => {
     const budget = { left: RUN_MAX };
     const out: Record<string, number> = {};
     for (const f of await folders(client)) out[f.key] = await syncFolder(client, f, budget);
-    return json({ ok: true, added: out, more: budget.left <= 0 });
+    let notif = 0;
+    try { notif = await notifyNew(c.vapid); } catch (_e) { /* pas bloquant */ }
+    return json({ ok: true, added: out, more: budget.left <= 0, notif });
   } catch (e) {
     const msg = String((e as Error).message || e);
     const auth = /AUTHENTICATIONFAILED/.test(msg);
