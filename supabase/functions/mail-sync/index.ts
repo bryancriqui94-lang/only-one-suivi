@@ -1,5 +1,5 @@
-// Boîte mail Only One : lit la boîte iCloud (IMAP) et range les mails dans la table « mails ».
-// Appelée par l'appli (jeton de Bryan) ou par la tâche planifiée (en-tête x-mail-cron).
+// Boîte mail Only One : lit la boîte iCloud (IMAP), range les mails dans la table « mails » et envoie les réponses (Resend + copie dans les envoyés iCloud).
+// Appelée par l'appli (jeton de Bryan) ou par la tâche planifiée (en-tête x-mail-cron, relève seulement).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import PostalMime from "npm:postal-mime@2.3.2";
@@ -54,6 +54,21 @@ class Imap {
       items.push(it);
     }
   }
+  async append(box: string, flags: string, msg: Uint8Array) {
+    const tag = "A" + (++this.n);
+    await this.conn.write(this.enc.encode(tag + " APPEND " + q(box) + " (" + flags + ") {" + msg.length + "}\r\n"));
+    for (;;) {
+      const l = await this.line();
+      if (l.startsWith("+")) break;
+      if (l.startsWith(tag + " ")) throw new Error("IMAP APPEND : " + l);
+    }
+    await this.conn.write(msg);
+    await this.conn.write(this.enc.encode("\r\n"));
+    for (;;) {
+      const l = await this.line();
+      if (l.startsWith(tag + " ")) { if (!/^OK/i.test(l.slice(tag.length + 1))) throw new Error("IMAP APPEND : " + l); return; }
+    }
+  }
   async close() { try { await this.cmd("LOGOUT"); } catch (_e) { /* */ } try { this.conn.close(); } catch (_e) { /* */ } }
 }
 const q = (s: string) => '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
@@ -62,6 +77,7 @@ const imapDate = (d: Date) => d.getUTCDate() + "-" + MON[d.getUTCMonth()] + "-" 
 
 const OWNER = "bryancriquipro@gmail.com";
 const DOMAIN = "onlyoneconciergerie.com";
+const ME = "bryan@onlyoneconciergerie.com";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-mail-cron",
@@ -187,6 +203,48 @@ async function setSeen(im: Imap, ids: string[], seen: boolean) {
   await admin.from("mails").update({ seen }).in("id", ids);
 }
 
+const b64 = (s: string) => { const by = new TextEncoder().encode(s); let bin = ""; for (let i = 0; i < by.length; i++) bin += String.fromCharCode(by[i]); return btoa(bin); };
+const wrap76 = (s: string) => s.replace(/.{1,76}/g, (m) => m + "\r\n");
+const hdr = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : "=?UTF-8?B?" + b64(s) + "?=");
+const addrH = (list: Any[]) => list.map((a: Any) => (a.name ? hdr(a.name) + " " : "") + "<" + a.address + ">").join(", ");
+function mime(m: Any) {
+  const bnd = "oo_" + crypto.randomUUID().replace(/-/g, "");
+  const h = [
+    "From: " + hdr("Bryan Criqui") + " <" + ME + ">",
+    "To: " + addrH(m.to), m.cc && m.cc.length ? "Cc: " + addrH(m.cc) : "",
+    "Subject: " + hdr(m.subject || ""), "Date: " + new Date().toUTCString().replace("GMT", "+0000"),
+    "Message-ID: <" + m.messageId + ">", m.inReplyTo ? "In-Reply-To: <" + m.inReplyTo + ">" : "", m.references ? "References: " + m.references : "",
+    "MIME-Version: 1.0", 'Content-Type: multipart/alternative; boundary="' + bnd + '"',
+  ].filter(Boolean).join("\r\n");
+  const part = (type: string, body: string) => "--" + bnd + "\r\nContent-Type: " + type + '; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + wrap76(b64(body));
+  return new TextEncoder().encode(h + "\r\n\r\n" + part("text/plain", m.text || "") + part("text/html", m.html || "") + "--" + bnd + "--\r\n");
+}
+const okAddr = (a: Any) => a && typeof a.address === "string" && /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(a.address);
+async function sendMail(im: Imap, body: Any) {
+  const to = (body.to || []).filter(okAddr).slice(0, 20), cc = (body.cc || []).filter(okAddr).slice(0, 20);
+  if (!to.length) throw new Error("Ajoute au moins un destinataire valide.");
+  if (!String(body.subject || "").trim()) throw new Error("Ajoute un objet.");
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) throw new Error("Clé d'envoi Resend absente du serveur.");
+  const messageId = "oo-" + crypto.randomUUID() + "@" + DOMAIN;
+  const irt = clean(body.inReplyTo);
+  const refs = [String(body.references || "").trim(), irt ? "<" + irt + ">" : ""].filter(Boolean).join(" ").trim();
+  const headers: Record<string, string> = { "Message-ID": "<" + messageId + ">" };
+  if (irt) headers["In-Reply-To"] = "<" + irt + ">";
+  if (refs) headers["References"] = refs;
+  const payload = { from: "Bryan Criqui <" + ME + ">", to: to.map((a: Any) => a.address), cc: cc.length ? cc.map((a: Any) => a.address) : undefined, reply_to: ME, subject: String(body.subject).slice(0, 300), html: String(body.html || "").slice(0, 400000), text: String(body.text || "").slice(0, 200000), headers };
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("Envoi refusé : " + ((j && (j.message || j.error)) || r.status));
+  let copie = true;
+  try {
+    const fl = await folders(im);
+    const sent = fl.find((f) => f.key === "sent");
+    if (sent) await im.append(sent.path, "\\Seen", mime({ to, cc, subject: payload.subject, text: payload.text, html: payload.html, messageId, inReplyTo: irt, references: refs }));
+  } catch (_e) { copie = false; }
+  return { id: j.id, messageId, copie };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   let c: Any;
@@ -209,6 +267,13 @@ Deno.serve(async (req: Request) => {
       const fl = await folders(client);
       return json({ ok: true, folders: fl });
     }
+    if (action === "send") {
+      if (cronTok) return json({ error: "acces" }, 403);
+      const out = await sendMail(client, body);
+      const budget = { left: 20 };
+      for (const f of await folders(client)) if (f.key === "sent") await syncFolder(client, f, budget);
+      return json({ ok: true, ...out });
+    }
     if (action === "seen") {
       await setSeen(client, (body.ids || []).slice(0, 200), body.seen !== false);
       return json({ ok: true });
@@ -219,7 +284,7 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, added: out, more: budget.left <= 0 });
   } catch (e) {
     const msg = String((e as Error).message || e);
-    const auth = /auth|login|credential|AUTHENTICATIONFAILED|Invalid/i.test(msg);
+    const auth = /AUTHENTICATIONFAILED/.test(msg);
     await admin.from("mail_state").upsert({ folder: "_erreur", last_error: msg.slice(0, 500), synced_at: new Date().toISOString() });
     return json({ error: auth ? "iCloud refuse la connexion : vérifie l'adresse iCloud et le mot de passe d'application." : msg }, auth ? 401 : 500);
   } finally {

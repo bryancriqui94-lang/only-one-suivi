@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2010"</script><script src="shim.js?v=1712-2010"></script>
+<script>window.OO_VERSION="1712-2105"</script><script src="shim.js?v=1712-2105"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8460,7 +8460,7 @@ VIEWS.push("mails");
 (function () { const h = HUBS.find((x) => x.k === "jour"); if (h && !h.v.includes("mails")) h.v.splice(Math.min(2, h.v.length), 0, "mails"); })();
 SUBL.mails = "Mails";
 SK_IC.mails = '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6.5L21 7"/>';
-const MX = { list: null, loading: false, err: "", sel: null, filt: "tous", q: "", sync: null, ch: null, bodies: {}, mobileRead: false };
+const MX = { list: null, loading: false, err: "", sel: null, filt: "tous", q: "", sync: null, ch: null, bodies: {}, mobileRead: false, full: false, draft: {} };
 state.mailsUnread = 0;
 { const old = skCount; skCount = function (v) { return v === "mails" ? state.mailsUnread || 0 : old(v); }; }
 const MX_ME = "bryan@onlyoneconciergerie.com";
@@ -8521,7 +8521,7 @@ async function mxLoad(quiet) {
   try { skRailPaint(); } catch (e) {}
   if (!MX.ch && window.OO_SB.channel) {
     MX.ch = window.OO_SB.channel("oo-mails").on("postgres_changes", { event: "*", schema: "public", table: "mails" }, () => {
-      clearTimeout(MX.t); MX.t = setTimeout(async () => { await mxLoad(true); if (state.view === "mails") mxPaint(); }, 800);
+      clearTimeout(MX.t); MX.t = setTimeout(async () => { await mxLoad(true); const a = document.activeElement; if (state.view === "mails" && !(a && a.closest && a.closest("#mx-comp"))) mxPaint(); }, 800);
     }).subscribe();
   }
 }
@@ -8575,19 +8575,23 @@ function mxPaint() {
   const syncAt = (MX.sync || []).map((s) => s.synced_at).filter(Boolean).sort().pop();
   const chips = [["tous", "Tous"], ["nonlus", "Non lus" + (state.mailsUnread ? " · " + state.mailsUnread : "")], ...["client", "prospect", "apporteur", "prestataire", "contact", "autre"].filter((k) => counts[k]).map((k) => [k, { client: "Clients", prospect: "Prospects", apporteur: "Apporteurs", prestataire: "Prestataires", contact: "Carnet", autre: "Autres" }[k] + " · " + counts[k]])];
   const sel = th.find((t) => t.k === MX.sel) || null;
-  root.className = "mx" + (MX.mobileRead && sel ? " reading" : "");
+  const isNew = MX.sel === "__new";
+  root.className = "mx" + ((sel || isNew) ? " reading" : "") + (isNew ? " newm" : "") + (MX.full ? " full" : "");
   root.innerHTML =
-    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + (syncAt ? " · relevés " + esc(mxWhen(syncAt)) : "") + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-set">Connexion iCloud</button><button type="button" class="ghost" id="mx-sync">Relever</button><a class="primary btnlike" href="mailto:">Écrire dans Spark</a></div></div>' +
+    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + (syncAt ? " · relevés " + esc(mxWhen(syncAt)) : "") + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-set">Connexion iCloud</button><button type="button" class="ghost" id="mx-sync">Relever</button><button type="button" class="ghost" id="mx-full">' + (MX.full ? "Quitter le plein écran" : "Plein écran") + '</button><button type="button" class="primary" id="mx-new">Nouveau mail</button></div></div>' +
     (MX.err ? '<div class="notice"><p>' + esc(MX.err) + "</p></div>" : "") +
     '<div class="mx-grid"><section class="mx-list"><input type="search" class="search" id="mx-q" placeholder="Chercher un mail, un nom, une entreprise…" value="' + esc(MX.q) + '" data-keep><div class="tools mx-chips">' + chips.map(([k, l]) => '<button type="button" class="chip" aria-pressed="' + (MX.filt === k) + '" data-mxf="' + k + '">' + esc(l) + "</button>").join("") + "</div>" +
     (MX.list === null || MX.loading ? '<p class="hint mx-empty">Chargement des mails…</p>' : vis.length ? vis.map((t) => {
       const nm = t.ent ? t.ent.nom : t.who.name || t.who.addr;
       return '<button type="button" class="mx-row' + (t.unread ? " unread" : "") + (t.k === MX.sel ? " on" : "") + '" data-mxt="' + esc(t.k) + '"><span class="mx-r1"><b>' + esc(nm || "(inconnu)") + "</b>" + (t.ms.length > 1 ? '<span class="mx-n">' + t.ms.length + "</span>" : "") + '<span class="mx-d">' + esc(mxWhen(t.last.date)) + '</span></span><span class="mx-r2">' + (t.last.dir === "out" ? '<span class="mx-you">Vous :</span> ' : "") + esc(t.subject) + '</span><span class="mx-r3">' + esc(t.last.snippet || "") + "</span>" + (t.ent ? '<span class="mx-tag k-' + t.ent.k + '">' + MX_KIND[t.ent.k] + "</span>" : "") + "</button>";
     }).join("") : '<p class="hint mx-empty">' + (th.length ? "Aucun mail avec ces filtres." : "Aucun mail Only One pour l'instant. Les mails envoyés et reçus avec ton adresse pro apparaîtront ici.") + "</p>") +
-    '</section><section class="mx-read">' + (sel ? mxReadHtml(sel) : '<div class="mx-empty big"><p>Choisis un mail à gauche.</p><p class="hint">À droite s\'affiche tout ce que l\'appli sait de ton interlocuteur.</p></div>') + "</section>" +
+    '</section><section class="mx-read">' + (isNew ? mxNewHtml() : sel ? mxReadHtml(sel) : '<div class="mx-empty big"><p>Choisis un mail à gauche.</p><p class="hint">À droite s\'affiche tout ce que l\'appli sait de ton interlocuteur.</p></div>') + "</section>" +
     '<aside class="mx-annex">' + (sel ? mxAnnexHtml(sel, th) : "") + "</aside></div>";
   $("#mx-sync").addEventListener("click", (e) => mxSyncNow(e.currentTarget));
   $("#mx-set").addEventListener("click", mxSettings);
+  $("#mx-full").addEventListener("click", () => { MX.full = !MX.full; document.documentElement.classList.toggle("mx-fs", MX.full); mxPaint(); });
+  $("#mx-new").addEventListener("click", () => { MX.sel = "__new"; mxPaint(); const t = $("#mxc-to"); t && t.focus(); });
+  if (isNew) mxBindComposer(null);
   let tq = null;
   $("#mx-q").addEventListener("input", (e) => { clearTimeout(tq); const val = e.target.value; tq = setTimeout(() => { MX.q = val; mxPaint(); const i = $("#mx-q"); if (i) { i.focus(); i.setSelectionRange(val.length, val.length); } }, 250); });
   root.querySelectorAll("[data-mxf]").forEach((b) => b.addEventListener("click", () => { MX.filt = b.dataset.mxf; mxPaint(); }));
@@ -8601,7 +8605,7 @@ async function mxOpen(k) {
   if (!t) return;
   const need = t.ms.filter((m) => !MX.bodies[m.id]).map((m) => m.id);
   if (need.length) {
-    const r = await window.OO_SB.from("mails").select("id,body_text,body_html").in("id", need);
+    const r = await window.OO_SB.from("mails").select("id,body_text,body_html,refs").in("id", need);
     (r.data || []).forEach((b) => (MX.bodies[b.id] = b));
     if (MX.sel === k) mxPaint();
   }
@@ -8618,17 +8622,19 @@ function mxReadHtml(t) {
   const reply = t.ms.slice().reverse().find((m) => m.dir === "in") || t.ms[t.ms.length - 1];
   const to = reply.dir === "in" ? reply.from_addr : ((reply.to_addrs || [])[0] || {}).address || "";
   const subj = /^(re|tr|fwd?)\s*:/i.test(t.subject) ? t.subject : "Re: " + t.subject;
-  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Retour</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><a class="primary btnlike" href="mailto:' + esc(to) + "?subject=" + encodeURIComponent(subj) + '">Répondre dans Spark</a><button type="button" class="ghost" id="mx-unread">Marquer non lu</button></div></div>' +
+  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Tous les mails</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><button type="button" class="primary" id="mx-reply">Répondre</button><button type="button" class="ghost" id="mx-unread">Marquer non lu</button><a class="ghost btnlike" href="mailto:' + esc(to) + "?subject=" + encodeURIComponent(subj) + '">Ouvrir dans Spark</a></div></div>' +
     t.ms.map((m) => {
       const b = MX.bodies[m.id];
       const tos = (m.to_addrs || []).map((a) => a.name || a.address).join(", ");
       return '<article class="mx-msg' + (m.dir === "out" ? " out" : "") + '"><div class="mx-mh"><b>' + esc(m.dir === "out" ? "Vous" : m.from_name || m.from_addr) + '</b><span class="hint">' + esc(m.dir === "out" ? "à " + tos : m.from_addr) + '</span><span class="mx-d">' + esc(new Date(m.date).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</span></div>" +
         (b ? (b.body_html ? '<iframe class="mx-frame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-mxb="' + esc(m.id) + '" title="Contenu du mail"></iframe>' : '<div class="mx-txt">' + esc(b.body_text || "").replace(/\n/g, "<br>") + "</div>") : '<p class="hint">' + esc(m.snippet || "") + "…</p>") +
         ((m.atts || []).length ? '<div class="mx-att">' + m.atts.map((a) => "<span>" + esc(a.name) + "</span>").join("") + "</div>" : "") + "</article>";
-    }).join("");
+    }).join("") + mxComposerHtml({ to, subject: subj, short: true, quote: true });
 }
 function mxBindRead(t) {
-  const back = $("#mx-back"); back && back.addEventListener("click", () => { MX.mobileRead = false; mxPaint(); });
+  const back = $("#mx-back"); back && back.addEventListener("click", () => { MX.mobileRead = false; MX.sel = null; mxPaint(); });
+  const rp = $("#mx-reply"); rp && rp.addEventListener("click", () => { const c = $("#mx-comp"); if (c) { c.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => { const b = $("#mxc-body"); b && b.focus(); }, 350); } });
+  mxBindComposer(t);
   const un = $("#mx-unread");
   un && un.addEventListener("click", () => {
     const last = t.ms.slice().reverse().find((m) => m.dir === "in");
@@ -8679,6 +8685,90 @@ function mxAnnexHtml(t, th) {
     h += row("Structure", esc(x.structure || "")) + row("Fonction", esc(x.fonction || "")) + row("Téléphone", esc(x.tel || ""));
   }
   return h + '<div class="mx-ab"><button type="button" class="primary" id="mx-open">Ouvrir la fiche</button></div>' + (others ? '<p class="hint">' + others + " autre" + (others > 1 ? "s échanges" : " échange") + " avec cette adresse.</p>" : "");
+}
+function mxParseAddrs(v) {
+  return String(v || "").split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const m = x.match(/^(.*?)\s*<([^>]+)>$/);
+    return m ? { name: m[1].replace(/^"|"$/g, "").trim(), address: m[2].trim().toLowerCase() } : { name: "", address: x.toLowerCase() };
+  });
+}
+function mxComposerHtml(o) {
+  const d = MX.draft[MX.sel] || {};
+  return '<section class="mx-comp' + (o.isNew ? " isnew" : "") + '" id="mx-comp">' + (o.isNew ? "" : '<div class="mx-ch">Ta réponse</div>')' +
+    '<label>À<input id="mxc-to" value="' + esc(d.to != null ? d.to : o.to || "") + '" placeholder="nom@entreprise.fr" autocomplete="off"></label>' +
+    '<label>Copie (facultatif)<input id="mxc-cc" value="' + esc(d.cc || "") + '" autocomplete="off"></label>' +
+    '<label>Objet<input id="mxc-subj" value="' + esc(d.subject != null ? d.subject : o.subject || "") + '"></label>' +
+    (o.isNew ? '<label>Partir d\'un modèle<select id="mxc-mod"><option value="">Aucun</option>' + MODELES.map((m) => '<option value="' + esc(m.id) + '">' + esc(m.nom) + "</option>").join("") + "</select></label>" : "") +
+    '<textarea id="mxc-body" rows="8" placeholder="Écris ton message. Ta signature s\'ajoute en dessous.">' + esc(d.body || "") + "</textarea>" +
+    '<div class="mx-sig"><div class="mx-sigh"><span>Signature</span><div class="tools"><button type="button" class="chip" data-mxsig="short" aria-pressed="' + (d.short != null ? d.short : o.short) + '">Courte</button><button type="button" class="chip" data-mxsig="full" aria-pressed="' + !(d.short != null ? d.short : o.short) + '">Complète</button></div></div><div class="mx-sigp" id="mxc-sigp"></div></div>' +
+    (o.quote ? '<label class="mx-q"><input type="checkbox" id="mxc-quote" checked> Inclure le message d\'origine</label>' : "") +
+    '<p class="hint" id="mxc-err" hidden></p><div class="mx-ra"><button type="button" class="primary" id="mxc-send">Envoyer</button><button type="button" class="ghost" id="mxc-clear">Effacer</button></div>' +
+    '<p class="hint" style="margin:8px 0 0">Envoyé depuis ' + esc(MX_ME) + ". Une copie arrive dans tes envoyés iCloud, donc aussi dans Spark.</p></section>";
+}
+function mxNewHtml() {
+  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back2">Tous les mails</button><h2>Nouveau mail</h2></div>' + mxComposerHtml({ isNew: true, short: false });
+}
+function mxBindComposer(t) {
+  const key = MX.sel, box = $("#mx-comp");
+  if (!box) return;
+  const b2 = $("#mx-back2"); b2 && b2.addEventListener("click", () => { MX.sel = null; mxPaint(); });
+  const d = MX.draft[key] = MX.draft[key] || {};
+  let short = d.short != null ? d.short : !!t;
+  const paintSig = () => { $("#mxc-sigp").innerHTML = short ? SIG_SHORT : SIG_FULL; box.querySelectorAll("[data-mxsig]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.mxsig === "short") === short))); };
+  paintSig();
+  box.querySelectorAll("[data-mxsig]").forEach((b) => b.addEventListener("click", () => { short = b.dataset.mxsig === "short"; d.short = short; paintSig(); }));
+  const keep = () => { d.to = $("#mxc-to").value; d.cc = $("#mxc-cc").value; d.subject = $("#mxc-subj").value; d.body = $("#mxc-body").value; };
+  ["mxc-to", "mxc-cc", "mxc-subj", "mxc-body"].forEach((id) => $("#" + id).addEventListener("input", keep));
+  const ta = $("#mxc-body");
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.max(180, ta.scrollHeight + 4) + "px"; };
+  ta.addEventListener("input", grow); grow();
+  const mod = $("#mxc-mod");
+  if (mod) mod.addEventListener("change", () => {
+    const m = MODELES.find((x) => x.id === mod.value);
+    if (!m) return;
+    const to = mxParseAddrs($("#mxc-to").value)[0];
+    const ix = mxIndex(), ent = to ? mxFind(ix, to.address) : null;
+    const c = ent ? { ...ent.x, structure: ent.x.structure || ent.nom, nom: ent.nom } : {};
+    try { $("#mxc-subj").value = m.objet(c); $("#mxc-body").value = m.corps(c); } catch (e) {}
+    keep(); grow();
+  });
+  $("#mxc-clear").addEventListener("click", () => { MX.draft[key] = {}; mxPaint(); });
+  const send = $("#mxc-send");
+  send.addEventListener("click", async () => {
+    const err = $("#mxc-err"), fail = (m) => { err.textContent = m; err.hidden = false; };
+    err.hidden = true;
+    const to = mxParseAddrs($("#mxc-to").value), cc = mxParseAddrs($("#mxc-cc").value);
+    const subject = $("#mxc-subj").value.trim(), body = $("#mxc-body").value.trim();
+    if (!to.length || to.some((a) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.address))) return fail("Vérifie l'adresse du destinataire.");
+    if (!subject) return fail("Ajoute un objet.");
+    if (!body) return fail("Écris ton message avant d'envoyer.");
+    const sg = withSig(body, short);
+    let html = sg.htmlBody, text = sg.body, inReplyTo = "", references = "";
+    if (t) {
+      const target = t.ms.slice().reverse().find((m) => m.dir === "in") || t.ms[t.ms.length - 1];
+      const bd = MX.bodies[target.id] || {};
+      inReplyTo = target.message_id || "";
+      references = [bd.refs || "", target.message_id ? "<" + target.message_id + ">" : ""].filter(Boolean).join(" ");
+      const qch = $("#mxc-quote");
+      if (qch && qch.checked) {
+        const who = target.dir === "out" ? "Bryan Criqui" : target.from_name || target.from_addr;
+        const when = new Date(target.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const orig = bd.body_text || target.snippet || "";
+        html += '<div style="margin-top:18px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#666">Le ' + esc(when) + ", " + esc(who) + ' a écrit :</div><blockquote style="margin:6px 0 0 4px;border-left:2px solid #ccc;padding-left:10px;color:#555;font-family:Arial,Helvetica,sans-serif;font-size:13px">' + esc(orig).replace(/\n/g, "<br>") + "</blockquote>";
+        text += "\n\nLe " + when + ", " + who + " a écrit :\n" + orig.split("\n").map((l) => "> " + l).join("\n");
+      }
+    }
+    send.disabled = true; send.textContent = "Envoi…";
+    try {
+      const r = await window.OO_SB.functions.invoke("mail-sync", { body: { action: "send", to, cc, subject, html, text, inReplyTo, references } });
+      if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch (x) {} throw new Error(m); }
+      MX.draft[key] = {};
+      toast(r.data && r.data.copie === false ? "Mail envoyé (copie dans les envoyés iCloud impossible)" : "Mail envoyé");
+      if (key === "__new") MX.sel = null;
+      await mxLoad(true);
+      mxPaint();
+    } catch (e) { send.disabled = false; send.textContent = "Envoyer"; fail(e.message || "Envoi impossible"); }
+  });
 }
 function bindAnnex(t) {
   const e = t.ent;
@@ -10154,6 +10244,26 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .mx-ab{margin:12px 0 8px}
 @media(max-width:1180px){.mx-grid{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}.mx-annex{grid-column:2;position:static}}
 @media(max-width:760px){.mx-grid{grid-template-columns:1fr}.mx-read,.mx-annex{display:none}.mx.reading .mx-list{display:none}.mx.reading .mx-read,.mx.reading .mx-annex{display:block;grid-column:auto}.mx-back{display:inline-flex}.mx-list,.mx-read{max-height:none}}
+.mx.reading .mx-list{display:none}
+.mx.reading .mx-grid{grid-template-columns:minmax(0,1fr) minmax(260px,330px)}
+.mx.reading .mx-read{max-height:none;min-height:calc(100vh - 190px)}
+.mx.reading .mx-back{display:inline-flex}
+.mx.full{position:fixed;inset:0;z-index:90;background:var(--bg);padding:18px 22px;overflow:auto}
+.mx.full .mx-list,.mx.full .mx-read{max-height:calc(100vh - 130px)}
+.mx.full.reading .mx-read{max-height:none}
+html.mx-fs .bnav,html.mx-fs .fab{display:none!important}
+.mx-comp{border-top:2px solid var(--line);margin-top:18px;padding-top:16px;display:flex;flex-direction:column;gap:2px}
+.mx-ch{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--gold);margin-bottom:4px}
+.mx-comp textarea{min-height:180px;font-size:15.5px;line-height:1.55;margin-top:10px;resize:vertical}
+.mx-sig{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}
+.mx-sigh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#6B6264;font-size:12.5px}
+.mx-sigp{overflow:auto}
+.mx-q{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:10px 0 0}
+.mx-q input{width:auto}
+@media(max-width:900px){.mx.reading .mx-grid{grid-template-columns:1fr}.mx.reading .mx-read,.mx.reading .mx-annex{display:block}}
+.mx.newm .mx-annex{display:none!important}
+.mx.newm .mx-grid{grid-template-columns:minmax(0,1fr)!important}
+.mx-comp.isnew{border-top:none;margin-top:0;padding-top:4px}
 </style>
 </body>
 </html>
