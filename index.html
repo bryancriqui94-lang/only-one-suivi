@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1412-1845"</script><script src="shim.js?v=1412-1845"></script>
+<script>window.OO_VERSION="1712-1120"</script><script src="shim.js?v=1712-1120"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -5233,12 +5233,15 @@ SUBL.cartes = "Cadeaux";
 state.cartes = [];
 state.loaded.cartes = false;
 state.cfilter = "tout";
-const C_STATUTS = ["À régler", "Payée", "Utilisée"];
-const C_ST_CLASS = { "À régler": "st-devis", "Payée": "st-paid", "Utilisée": "st-ok" };
+const C_STATUTS = ["À régler", "Payée", "Offerte", "Utilisée"];
+const C_ST_CLASS = { "À régler": "st-devis", "Payée": "st-paid", "Offerte": "st-paid", "Entamée": "st-devis", "Utilisée": "st-ok" };
+const cUses = (c) => (Array.isArray(c && c.utilisations) ? c.utilisations : []);
+const cUsed = (c) => Math.round(cUses(c).reduce((s, u) => s + N(u.montant), 0) * 100) / 100;
+const cSolde = (c) => Math.max(0, Math.round((N(c.montant) - cUsed(c)) * 100) / 100);
 const C_MONTANTS = [50, 100, 150, 200, 250, 300, 500, 750, 1000, 1200];
 const C_MIN = 50, C_MAX = 1200;
 const cNom = (c) => [c.prenom, c.nom].filter(Boolean).join(" ").trim() || c.entreprise || "Sans nom";
-const cStatut = (c) => c.statut === "Utilisée" ? "Utilisée" : c.validite && c.validite < iso() ? "Expirée" : c.statut || "À régler";
+const cStatut = (c) => c.statut === "Utilisée" || (cUses(c).length && cSolde(c) <= 0) ? "Utilisée" : c.validite && c.validite < iso() ? "Expirée" : cUses(c).length ? "Entamée" : c.statut || "À régler";
 function cNextNum() {
   const y = Number(iso().slice(0, 4));
   return { annee: y, num: 1 + Math.max(0, ...state.cartes.filter((c) => Number(c.annee) === y).map((c) => Number(c.num) || 0)) };
@@ -5259,7 +5262,7 @@ function renderCartes(v) {
   const flt = state.cfilter;
   let list = state.cartes.slice().sort((a, b) => (Number(b.annee) - Number(a.annee)) || (Number(b.num) - Number(a.num)));
   if (flt !== "tout") list = list.filter((c) => cStatut(c) === flt);
-  const actives = state.cartes.filter((c) => ["À régler", "Payée"].includes(cStatut(c)));
+  const actives = state.cartes.filter((c) => ["À régler", "Payée", "Offerte", "Entamée"].includes(cStatut(c)));
   const vendu = state.cartes.filter((c) => c.statut === "Payée" || c.statut === "Utilisée").reduce((s, c) => s + N(c.montant), 0);
   const aRegler = state.cartes.filter((c) => cStatut(c) === "À régler").reduce((s, c) => s + N(c.montant), 0);
   const chip = (lbl, val) => '<button type="button" class="chip" aria-pressed="' + (val === flt) + '" data-cflt="' + esc(val) + '">' + esc(lbl) + "</button>";
@@ -5267,16 +5270,16 @@ function renderCartes(v) {
     const st = cStatut(c);
     return '<button type="button" class="item" data-carte="' + esc(c.id) + '">' +
       '<span class="t">' + esc(cNom(c)) + "</span>" +
-      '<span class="a">' + eur(c.montant) + "</span>" +
-      '<span class="m">' + esc(gcNum(c)) + (c.prenom || c.nom ? (c.entreprise ? " · " + esc(c.entreprise) : "") : "") + (c.validite ? " · jusqu'au " + esc(fdate(c.validite)) : "") + "</span>" +
+      '<span class="a">' + eur(cUses(c).length ? cSolde(c) : c.montant) + "</span>" +
+      '<span class="m">' + esc(gcNum(c)) + (cUses(c).length ? " · reste " + eur(cSolde(c)) + " sur " + eur(c.montant) : "") + (c.statut === "Offerte" ? " · offerte" : "") + (c.prenom || c.nom ? (c.entreprise ? " · " + esc(c.entreprise) : "") : "") + (c.validite ? " · jusqu'au " + esc(fdate(c.validite)) : "") + "</span>" +
       '<span class="b"><span class="pill ' + (C_ST_CLASS[st] || "st-lost") + '">' + esc(st) + "</span></span></button>";
   };
   v.innerHTML = '<div class="head"><div><h1>Cartes cadeaux</h1><p class="sub">Édition Noël, pour particuliers et entreprises, de 50 € à 1 200 €.</p></div></div>' +
     '<section class="kpis"><div class="kpi lead"><div class="l">Encaissé</div><div class="v">' + eur(vendu) + '</div><div class="s">' + plural(state.cartes.filter((c) => c.statut === "Payée" || c.statut === "Utilisée").length, "carte") + ' réglée' + '</div></div>' +
     '<div class="kpi"><div class="l">À régler</div><div class="v">' + eur(aRegler) + '</div><div class="s">' + plural(state.cartes.filter((c) => cStatut(c) === "À régler").length, "carte") + '</div></div>' +
-    '<div class="kpi"><div class="l">En circulation</div><div class="v">' + actives.length + '</div><div class="s">' + eur(actives.reduce((s, c) => s + N(c.montant), 0)) + ' à honorer</div></div></section>' +
+    '<div class="kpi"><div class="l">En circulation</div><div class="v">' + actives.length + '</div><div class="s">' + eur(actives.reduce((s, c) => s + cSolde(c), 0)) + ' à honorer</div></div></section>' +
     '<button class="dict" type="button" id="carte-new"><span class="di"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2.5 0-4.5-1-4.5-2.8S9.8 2.6 12 8zM12 8c2.5 0 4.5-1 4.5-2.8S14.2 2.6 12 8z"/></svg></span><span><b>Nouvelle carte cadeau</b><small>Entre le nom, le prénom ou l\'entreprise et le montant : la carte se crée aux couleurs Only One.</small></span></button>' +
-    '<div class="tools">' + chip("Toutes", "tout") + ["À régler", "Payée", "Utilisée", "Expirée"].map((s) => chip(s, s)).join("") + '<button type="button" class="chip" id="carte-vierge">Carte vierge (PNG)</button></div>' +
+    '<div class="tools">' + chip("Toutes", "tout") + ["À régler", "Payée", "Offerte", "Entamée", "Utilisée", "Expirée"].map((s) => chip(s, s)).join("") + '<button type="button" class="chip" id="carte-vierge">Carte vierge (PNG)</button></div>' +
     (list.length ? '<section><div class="list">' + list.map(row).join("") + "</div></section>"
       : '<div class="empty"><p class="q">Aucune carte pour l\'instant</p><p>Crée ta première carte cadeau de Noël avec le bouton ci dessus.</p></div>');
   $("#carte-new").addEventListener("click", () => carteForm());
@@ -5285,8 +5288,9 @@ function renderCartes(v) {
   v.querySelectorAll("[data-carte]").forEach((b) => b.addEventListener("click", () => carteForm(state.cartes.find((x) => x.id === b.dataset.carte))));
 }
 
-function carteForm(c) {
+function carteForm(c, opt) {
   c = c || {};
+  opt = opt || {};
   const nn = c.id ? { annee: c.annee, num: c.num } : cNextNum();
   const montant = c.montant || 100;
   const chips = C_MONTANTS.map((m) => '<button type="button" class="chip" data-cm="' + m + '" aria-pressed="' + (m === Number(montant)) + '">' + eur(m) + "</button>").join("");
@@ -5301,6 +5305,7 @@ function carteForm(c) {
     '<div class="row2"><label>Valable jusqu\'au<input id="c-val" type="date" value="' + esc(c.validite || addDays(iso(), 365)) + '"></label>' +
     '<label>Statut<select id="c-st">' + opts(C_STATUTS, c.statut || "À régler") + "</select></label></div>" +
     '<label class="check cad-chk"><input type="checkbox" id="c-coffret" ' + (c.coffret ? "checked" : "") + '> ' + GIFT_IC + 'Offrir le coffret premium remis en main propre (valeur 20 €)</label>' +
+    (c.id ? '<fieldset class="cu-box" id="cu-box"></fieldset>' : "") +
     '<label>Notes<textarea id="c-notes" rows="2" placeholder="Qui l\'a commandée, moyen de paiement, expérience choisie…">' + esc(c.notes) + "</textarea></label>" +
     '<p class="hint" id="c-err" hidden></p>' +
     '<div class="actions">' + (c.id ? '<button class="danger" type="button" id="c-del">Supprimer</button>' : "<span></span>") +
@@ -5326,6 +5331,7 @@ function carteForm(c) {
     later();
   }));
   const showErr = (m) => { const e = $("#c-err"); e.textContent = m; e.hidden = !m; };
+  if (c.id) cUsesMount(c, opt.prestaId);
   $("#c-dl").addEventListener("click", async () => {
     const d = val(), m = check(d);
     if (m) return showErr(m);
@@ -5867,13 +5873,19 @@ function ppForm(p) {
 
 // ----- Carnet de route -----
 function oxPrestaBtns(p) {
-  return '<div class="ox-send" style="margin-top:4px"><button class="primary" type="button" id="p-atelier">Atelier</button><button class="ghost" type="button" id="p-carnet">' + (p.carnet ? "Carnet de route" : "Créer le carnet de route") + "</button>" + (p.statut === "Réalisée" || p.statut === "Payée" ? '<button class="ghost" type="button" id="p-oxavis">Avis et retour client</button>' : "") + "</div>";
+  return '<div class="ox-send" style="margin-top:4px"><button class="primary" type="button" id="p-atelier">Atelier</button>' + (p.id ? '<button class="ghost" type="button" id="p-carte">' + (p.carteCadeau ? "Carte cadeau · " + eur(p.carteCadeau.montant) : "Régler avec une carte cadeau") + "</button>" : "") + '<button class="ghost" type="button" id="p-carnet">' + (p.carnet ? "Carnet de route" : "Créer le carnet de route") + "</button>" + (p.statut === "Réalisée" || p.statut === "Payée" ? '<button class="ghost" type="button" id="p-oxavis">Avis et retour client</button>' : "") + "</div>";
 }
 function oxBindPrestaBtns(p) {
   const a = $("#p-carnet"), b = $("#p-oxavis");
   if (a) a.addEventListener("click", () => carnetForm(state.prestas.find((x) => x.id === p.id) || p));
   const at = $("#p-atelier");
   if (at && p.id) at.addEventListener("click", () => atelierOpen(p.id));
+  const pc = $("#p-carte");
+  if (pc) pc.addEventListener("click", () => {
+    const cur = state.prestas.find((x) => x.id === p.id) || p;
+    const k = cur.carteCadeau && state.cartes.find((x) => x.id === cur.carteCadeau.id);
+    if (k) carteForm(k); else cPickForPresta(cur);
+  });
   if (b) b.addEventListener("click", () => oxAvisSheet(state.prestas.find((x) => x.id === p.id) || p));
 }
 const oxEtRow = (e) => '<div class="ox-et"><div class="row2"><label>Jour<input type="date" data-ej value="' + esc(e.jour || "") + '"></label><label>Heure<input type="time" data-eh value="' + esc(e.heure || "") + '"></label></div><label>Étape<input data-et value="' + esc(e.titre || "") + '" placeholder="Dîner au restaurant étoilé"></label><label>Lieu et adresse<input data-el value="' + esc(e.lieu || "") + '" placeholder="Nom du lieu, adresse"></label><label>Bon à savoir<input data-ei value="' + esc(e.info || "") + '" placeholder="Réservé au nom de Martin, tenue chic, parking derrière…"></label><div class="ox-send">' + (state.prestataires.length ? '<select data-epp aria-label="Remplir depuis un prestataire"><option value="">Remplir depuis un prestataire</option>' + state.prestataires.slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr")).map((x) => '<option value="' + esc(x.id) + '">' + esc(x.nom) + "</option>").join("") + "</select>" : "") + '<button type="button" class="chip" data-eup>Monter</button><button type="button" class="chip" data-edel>Retirer</button></div></div>';
@@ -8235,6 +8247,79 @@ function apPortailMount(a) {
 }
 
 
+/* ===== Cartes cadeaux : solde et utilisations en plusieurs fois ===== */
+function cPrestaLbl(p) { return [p.date ? fdate(p.date) : "", clientName(p), formuleName(p), N(p.montant) ? eur(p.montant) : ""].filter(Boolean).join(" · "); }
+function cUsesMount(c, prestaId) {
+  const box = $("#cu-box");
+  if (!box) return;
+  const uses = cUses(c).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const solde = cSolde(c), nm = normNom(cNom(c));
+  const prestas = state.prestas.filter((p) => p.statut !== "Perdue").sort((a, b) => {
+    const ka = normNom(clientName(a)) === nm ? 0 : 1, kb = normNom(clientName(b)) === nm ? 0 : 1;
+    return ka - kb || String(b.date || "").localeCompare(String(a.date || ""));
+  }).slice(0, 80);
+  const pre = prestaId ? state.prestas.find((p) => p.id === prestaId) : null;
+  const defMt = pre ? Math.min(solde, N(pre.montant) || solde) : solde;
+  box.innerHTML = '<legend>Utilisations</legend>' +
+    '<div class="cu-sum"><div><span class="l">Solde</span><b>' + eur(solde) + '</b></div><div><span class="l">Utilisé</span><b>' + eur(cUsed(c)) + '</b></div><div><span class="l">Montant de la carte</span><b>' + eur(c.montant) + "</b></div></div>" +
+    (uses.length ? '<div class="cu-list">' + uses.map((u) => {
+      const p = u.prestaId ? state.prestas.find((x) => x.id === u.prestaId) : null;
+      return '<div class="cu-row"><span class="cu-t">' + esc(u.libelle || (p ? formuleName(p) : "Utilisation")) + '<small>' + esc(fdate(u.date)) + (p ? " · " + esc(clientName(p)) : "") + '</small></span><span class="cu-m">' + eur(u.montant) + '</span><button type="button" class="ghost cu-x" data-cux="' + esc(u.id) + '" aria-label="Annuler cette utilisation">×</button></div>';
+    }).join("") + "</div>" : '<p class="hint" style="margin:6px 0 0">Pas encore utilisée. La carte peut servir en une ou plusieurs fois.</p>') +
+    (solde > 0 ? '<div class="cu-add"><div class="row2"><label>Date<input type="date" id="cu-d" value="' + iso() + '"></label><label>Montant déduit<input type="number" id="cu-m" inputmode="decimal" min="1" step="0.01" max="' + solde + '" value="' + defMt + '"></label></div>' +
+      '<label>Prestation liée (facultatif)<select id="cu-p"><option value="">Aucune</option>' + prestas.map((p) => '<option value="' + esc(p.id) + '"' + (pre && pre.id === p.id ? " selected" : "") + ">" + esc(cPrestaLbl(p)) + "</option>").join("") + "</select></label>" +
+      '<label>Libellé<input id="cu-l" value="' + esc(pre ? formuleName(pre) : "") + '" placeholder="Organisation d\'un dîner, week end…"></label>' +
+      '<p class="hint" id="cu-err" hidden></p><div class="ap-p-b"><button class="primary" type="button" id="cu-go">Déduire de la carte</button></div></div>'
+      : '<p class="hint" style="margin:8px 0 0">La carte est entièrement utilisée.</p>');
+  const save = async (list, msg) => {
+    await base.collection("cartes").doc(c.id).update({ utilisations: list });
+    c.utilisations = list;
+    toast(msg);
+    cUsesMount(c);
+  };
+  const ps = box.querySelector("#cu-p");
+  if (ps) ps.addEventListener("change", () => {
+    const p = state.prestas.find((x) => x.id === ps.value);
+    if (!p) return;
+    box.querySelector("#cu-m").value = Math.min(cSolde(c), N(p.montant) || cSolde(c));
+    const l = box.querySelector("#cu-l");
+    if (!l.value.trim()) l.value = formuleName(p);
+  });
+  const go = box.querySelector("#cu-go");
+  if (go) go.addEventListener("click", async () => {
+    const err = box.querySelector("#cu-err");
+    const mt = Math.round(Number(box.querySelector("#cu-m").value) * 100) / 100, sol = cSolde(c);
+    const fail = (m) => { err.textContent = m; err.hidden = false; };
+    if (!(mt > 0)) return fail("Indique le montant à déduire.");
+    if (mt > sol + 0.001) return fail("Il ne reste que " + eur(sol) + " sur la carte.");
+    const pid = ps ? ps.value : "";
+    const u = { id: Math.random().toString(36).slice(2, 10), date: box.querySelector("#cu-d").value || iso(), montant: mt, libelle: box.querySelector("#cu-l").value.trim(), prestaId: pid };
+    go.disabled = true;
+    try {
+      if (pid) await base.collection("prestas").doc(pid).update({ carteCadeau: { id: c.id, num: gcNum(c), montant: mt } });
+      await save([...cUses(c), u], sol - mt <= 0.001 ? "Carte entièrement utilisée" : eur(mt) + " déduits · reste " + eur(Math.round((sol - mt) * 100) / 100));
+    } catch (e) { go.disabled = false; fail(errMsg(e)); }
+  });
+  box.querySelectorAll("[data-cux]").forEach((b) => b.addEventListener("click", async () => {
+    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Annuler ?"; return; }
+    const u = cUses(c).find((x) => x.id === b.dataset.cux);
+    try {
+      if (u && u.prestaId) await base.collection("prestas").doc(u.prestaId).update({ carteCadeau: { __delete__: true } });
+      await save(cUses(c).filter((x) => x.id !== b.dataset.cux), "Utilisation annulée");
+    } catch (e) { toast(errMsg(e)); }
+  }));
+}
+function cPickForPresta(p) {
+  const nm = normNom(clientName(p));
+  const ok = state.cartes.filter((c) => cSolde(c) > 0 && cStatut(c) !== "Expirée" && cStatut(c) !== "Utilisée" && c.statut !== "À régler")
+    .sort((a, b) => (normNom(cNom(a)) === nm ? 0 : 1) - (normNom(cNom(b)) === nm ? 0 : 1) || cSolde(b) - cSolde(a));
+  openSheet(head("Régler avec une carte cadeau") + '<p class="sub" style="margin:0 0 12px">' + esc(cPrestaLbl(p)) + "</p>" +
+    (ok.length ? '<div class="list">' + ok.map((c) => '<button type="button" class="item" data-cpk="' + esc(c.id) + '"><span class="t">' + esc(cNom(c)) + '</span><span class="a">' + eur(cSolde(c)) + '</span><span class="m">' + esc(gcNum(c)) + " · reste " + eur(cSolde(c)) + " sur " + eur(c.montant) + (c.statut === "Offerte" ? " · offerte" : "") + "</span></button>").join("") + "</div>"
+      : '<div class="empty"><p class="q">Aucune carte avec du solde</p><p>Seules les cartes payées ou offertes, non expirées, apparaissent ici.</p></div>'));
+  document.querySelectorAll("[data-cpk]").forEach((b) => b.addEventListener("click", () => carteForm(state.cartes.find((x) => x.id === b.dataset.cpk), { prestaId: p.id })));
+}
+
+
 (async () => {
   const h = location.hash.slice(1);
   setView(VIEWS.includes(h) && h !== "menu" ? h : "aujourdhui");
@@ -9614,6 +9699,17 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .ap-mail-prev{background:#fff;color:#1B1718;border:1px solid var(--line);border-radius:14px;padding:20px 18px;max-height:420px;overflow:auto}
 .ap-mail-steps{margin:12px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted)}
 .ap-mail-steps li{margin:2px 0}
+.cu-box{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.cu-box legend{font-weight:600;padding:0 6px}
+.cu-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 8px}
+.cu-sum .l{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cu-sum b{font-size:18px}
+.cu-row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0}
+.cu-t{flex:1;min-width:0}
+.cu-t small{display:block;color:var(--muted);font-size:12.5px}
+.cu-m{font-weight:600;white-space:nowrap}
+.cu-x{padding:4px 10px;font-size:13px}
+.cu-add{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 </style>
 </body>
 </html>
