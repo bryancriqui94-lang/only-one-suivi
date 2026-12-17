@@ -81,7 +81,7 @@ const ME = "bryan@onlyoneconciergerie.com";
 // Autres adresses dont les mails sont transférés vers la boîte pro (ex. l'ancienne adresse Gmail)
 const ALIASES = ["bryancriquipro@gmail.com"];
 const isPro = (x: string) => x.endsWith("@" + DOMAIN) || ALIASES.includes(x);
-const crits = [...["TO", "CC", "FROM"].map((k) => k + ' "' + DOMAIN + '"'), ...ALIASES.flatMap((a) => ["TO", "CC"].map((k) => k + ' "' + a + '"')), ...ALIASES.map((a) => 'HEADER X-Forwarded-For "' + a + '"')];
+const crits = [...["TO", "CC", "FROM"].map((k) => k + ' "' + DOMAIN + '"'), ...ALIASES.flatMap((a) => ["TO", "CC"].map((k) => k + ' "' + a + '"'))];
 const PRO_SEARCH = crits.slice(0, -1).reduceRight((acc, c) => "OR " + c + " " + acc, crits[crits.length - 1]);
 const CORS = {
   "Access-Control-Allow-Origin": "*",
