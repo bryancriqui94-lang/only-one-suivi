@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2100"</script><script src="shim.js?v=1712-2100"></script>
+<script>window.OO_VERSION="1712-2115"</script><script src="shim.js?v=1712-2115"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8520,7 +8520,9 @@ async function mxLoad(quiet) {
   state.mailsUnread = mxThreads().filter((t) => t.unread).length;
   try { skRailPaint(); } catch (e) {}
   if (!MX.ch && window.OO_SB.channel) {
-    MX.ch = window.OO_SB.channel("oo-mails").on("postgres_changes", { event: "*", schema: "public", table: "mails" }, () => {
+    MX.ch = window.OO_SB.channel("oo-mails").on("postgres_changes", { event: "*", schema: "public", table: "mails" }, (ev) => {
+      const nw = ev && ev.eventType === "INSERT" && ev.new;
+      if (nw && nw.dir === "in" && !nw.seen && Date.now() - new Date(nw.date).getTime() < 36e5) toast("Nouveau mail de " + (nw.from_name || nw.from_addr) + (nw.subject ? " : " + String(nw.subject).slice(0, 60) : ""));
       clearTimeout(MX.t); MX.t = setTimeout(async () => { await mxLoad(true); const a = document.activeElement; if (state.view === "mails" && !(a && a.closest && a.closest("#mx-comp"))) mxPaint(); }, 800);
     }).subscribe();
   }
@@ -8557,6 +8559,19 @@ async function mxSyncNow(btn) {
   await mxLoad(true);
   if (state.view === "mails") mxPaint();
 }
+// Relève en direct : les mails sont chargés dès l'ouverture de l'appli (pastille du menu, notification), et relevés quand l'appli revient au premier plan.
+setTimeout(function mxBoot() {
+  if (window.OO_DEMO) return;
+  if (!window.OO_SB || !state.clients) return setTimeout(mxBoot, 3000);
+  mxLoad(true).then(() => { if (state.view === "mails") mxPaint(); }).catch(() => {});
+}, 4000);
+let mxLastWake = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || window.OO_DEMO || !window.OO_SB || MX.list === null) return;
+  if (Date.now() - mxLastWake < 20000) return;
+  mxLastWake = Date.now();
+  window.OO_SB.functions.invoke("mail-sync", { body: { action: "sync" } }).then(() => mxLoad(true)).then(() => { const a = document.activeElement; if (state.view === "mails" && !(a && a.closest && a.closest("#mx-comp"))) mxPaint(); }).catch(() => {});
+});
 function renderMails(v) {
   v.innerHTML = '<div class="mx" id="mx"></div>';
   if (MX.list === null && !MX.loading) mxLoad().then(() => { if (state.view === "mails") mxPaint(); });
@@ -8578,17 +8593,17 @@ function mxPaint() {
   const isNew = MX.sel === "__new";
   root.className = "mx" + ((sel || isNew) ? " reading" : "") + (isNew ? " newm" : "") + (MX.full ? " full" : "");
   root.innerHTML =
-    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + (syncAt ? " · relevés " + esc(mxWhen(syncAt)) : "") + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-set">Connexion iCloud</button><button type="button" class="ghost" id="mx-sync">Relever</button><button type="button" class="ghost" id="mx-full">' + (MX.full ? "Quitter le plein écran" : "Plein écran") + '</button><button type="button" class="primary" id="mx-new">Nouveau mail</button></div></div>' +
+    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + " · relève automatique toutes les 30 secondes" + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-sync">Relever</button><button type="button" class="ghost" id="mx-full">' + (MX.full ? "Quitter le plein écran" : "Plein écran") + '</button><button type="button" class="primary" id="mx-new">Nouveau mail</button></div></div>' +
     (MX.err ? '<div class="notice"><p>' + esc(MX.err) + "</p></div>" : "") +
     '<div class="mx-grid"><section class="mx-list"><input type="search" class="search" id="mx-q" placeholder="Chercher un mail, un nom, une entreprise…" value="' + esc(MX.q) + '" data-keep><div class="tools mx-chips">' + chips.map(([k, l]) => '<button type="button" class="chip" aria-pressed="' + (MX.filt === k) + '" data-mxf="' + k + '">' + esc(l) + "</button>").join("") + "</div>" +
     (MX.list === null || MX.loading ? '<p class="hint mx-empty">Chargement des mails…</p>' : vis.length ? vis.map((t) => {
       const nm = t.ent ? t.ent.nom : t.who.name || t.who.addr;
       return '<button type="button" class="mx-row' + (t.unread ? " unread" : "") + (t.k === MX.sel ? " on" : "") + '" data-mxt="' + esc(t.k) + '"><span class="mx-r1"><b>' + esc(nm || "(inconnu)") + "</b>" + (t.ms.length > 1 ? '<span class="mx-n">' + t.ms.length + "</span>" : "") + '<span class="mx-d">' + esc(mxWhen(t.last.date)) + '</span></span><span class="mx-r2">' + (t.last.dir === "out" ? '<span class="mx-you">Vous :</span> ' : "") + esc(t.subject) + '</span><span class="mx-r3">' + esc(t.last.snippet || "") + "</span>" + (t.ent ? '<span class="mx-tag k-' + t.ent.k + '">' + MX_KIND[t.ent.k] + "</span>" : "") + "</button>";
     }).join("") : '<p class="hint mx-empty">' + (th.length ? "Aucun mail avec ces filtres." : "Aucun mail Only One pour l'instant. Les mails envoyés et reçus avec ton adresse pro apparaîtront ici.") + "</p>") +
-    '</section><section class="mx-read">' + (isNew ? mxNewHtml() : sel ? mxReadHtml(sel) : '<div class="mx-empty big"><p>Choisis un mail à gauche.</p><p class="hint">À droite s\'affiche tout ce que l\'appli sait de ton interlocuteur.</p></div>') + "</section>" +
+    '<button type="button" class="mx-setl" id="mx-set">Réglages de la boîte</button></section><section class="mx-read">' + (isNew ? mxNewHtml() : sel ? mxReadHtml(sel) : '<div class="mx-empty big"><p>Choisis un mail à gauche.</p><p class="hint">À droite s\'affiche tout ce que l\'appli sait de ton interlocuteur.</p></div>') + "</section>" +
     '<aside class="mx-annex">' + (sel ? mxAnnexHtml(sel, th) : "") + "</aside></div>";
   $("#mx-sync").addEventListener("click", (e) => mxSyncNow(e.currentTarget));
-  $("#mx-set").addEventListener("click", mxSettings);
+  const st0 = $("#mx-set"); st0 && st0.addEventListener("click", mxSettings);
   $("#mx-full").addEventListener("click", () => { MX.full = !MX.full; document.documentElement.classList.toggle("mx-fs", MX.full); mxPaint(); });
   $("#mx-new").addEventListener("click", () => { MX.sel = "__new"; mxPaint(); const t = $("#mxc-to"); t && t.focus(); });
   if (isNew) mxBindComposer(null);
@@ -10314,6 +10329,7 @@ html.mx-fs .bnav,html.mx-fs .fab{display:none!important}
 .mx-more{margin-top:12px;background:#F3ECEA;color:#5C1A2E;border:none;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
 .mx-hist{margin-top:12px;color:#6B6264!important;font-size:13.5px;border-left:2px solid #E3DDD9;padding-left:12px}
 @media(max-width:760px){.mx-paper{padding:16px 16px}}
+.mx-setl{display:block;margin:14px auto 4px;background:none;border:none;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer}
 </style>
 </body>
 </html>
