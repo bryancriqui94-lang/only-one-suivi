@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2115"</script><script src="shim.js?v=1712-2115"></script>
+<script>window.OO_VERSION="1712-2153"</script><script src="shim.js?v=1712-2153"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8637,7 +8637,7 @@ function mxReadHtml(t) {
   const reply = t.ms.slice().reverse().find((m) => m.dir === "in") || t.ms[t.ms.length - 1];
   const to = reply.dir === "in" ? reply.from_addr : ((reply.to_addrs || [])[0] || {}).address || "";
   const subj = /^(re|tr|fwd?)\s*:/i.test(t.subject) ? t.subject : "Re: " + t.subject;
-  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Tous les mails</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><button type="button" class="primary" id="mx-reply">Répondre</button><button type="button" class="ghost" id="mx-unread">Marquer non lu</button><a class="ghost btnlike" href="mailto:' + esc(to) + "?subject=" + encodeURIComponent(subj) + '">Ouvrir dans Spark</a></div></div>' +
+  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Tous les mails</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><button type="button" class="primary" id="mx-reply">Répondre</button><button type="button" class="ghost" id="mx-unread">Marquer non lu</button></div></div>' +
     t.ms.map((m) => {
       const b = MX.bodies[m.id];
       const tos = (m.to_addrs || []).map((a) => a.name || a.address).join(", ");
