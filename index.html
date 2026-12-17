@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2205"</script><script src="shim.js?v=1712-2205"></script>
+<script>window.OO_VERSION="1712-2240"</script><script src="shim.js?v=1712-2240"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8908,6 +8908,26 @@ function bindAnnex(t) {
   });
 }
 
+/* ===== Aperçu du thème Futur : ?futur pour l'activer, la pastille en haut pour revenir ===== */
+(function fxTheme() {
+  const q = new URLSearchParams(location.search);
+  if (q.has("futur")) { try { localStorage.setItem("oo-futur", "1"); } catch (e) {} }
+  if (q.has("classique")) { try { localStorage.removeItem("oo-futur"); } catch (e) {} }
+  let on = false;
+  try { on = localStorage.getItem("oo-futur") === "1"; } catch (e) {}
+  if (!on) return;
+  document.documentElement.classList.add("futur");
+  const bg = document.createElement("div"); bg.id = "fx-bg"; document.body.prepend(bg);
+  const l = document.createElement("link");
+  l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap";
+  document.head.appendChild(l);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#07070C");
+  const p = document.createElement("div");
+  p.id = "fx-pill"; p.innerHTML = "Aperçu Futur <button type=\"button\">Revenir au thème actuel</button>";
+  p.querySelector("button").addEventListener("click", () => { try { localStorage.removeItem("oo-futur"); } catch (e) {} location.href = location.pathname + location.hash; });
+  document.body.appendChild(p);
+})();
+
 
 (async () => {
   const h = location.hash.slice(1);
@@ -10401,6 +10421,77 @@ html.mx-fs .bnav,html.mx-fs .fab{display:none!important}
 .mx-push{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid var(--line);background:var(--gold-wash);border-radius:16px;padding:12px 16px;margin:0 0 14px}
 .mx-push div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .mx-push span{font-size:13px;color:var(--muted)}
+/* ===== Aperçu « Only One · Futur » : thème test, activé par ?futur (rien ne change tant qu'il n'est pas activé) ===== */
+html.sk.futur,html.sk.futur:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#07070C; --bg2:#0B0B12; --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.07); --card:rgba(255,255,255,.045);
+  --ink:#F3EFF6; --muted:#A49FB2; --line:rgba(255,255,255,.09);
+  --gold:#E9CB93; --gold-soft:#E9CB93; --gold-wash:rgba(233,203,147,.10); --info:#9FD8FF;
+  --good:#6FE3A9; --warn:#FFC66B; --bad:#FF7A8A;
+  --sk-good-soft:rgba(111,227,169,.12); --sk-warn-soft:rgba(255,198,107,.12); --sk-bad-soft:rgba(255,122,138,.12); --sk-acc-soft:rgba(233,203,147,.10);
+  --sk-brass:#E9CB93; --sk-brass-soft:rgba(233,203,147,.12);
+  --sk-rail:rgba(10,10,18,.55); --sk-rail-ink:#B9B3C7; --sk-rail-on:rgba(233,203,147,.10);
+  --lift:0 0 0 1px rgba(255,255,255,.06),0 20px 60px rgba(0,0,0,.45); --lift-s:0 0 0 1px rgba(255,255,255,.05),0 10px 40px rgba(0,0,0,.35);
+  --r-lg:22px; --r-md:16px;
+  --serif:"Sora","Space Grotesk",system-ui,sans-serif; --sans:"Inter","Sora",system-ui,-apple-system,sans-serif;
+  --fx-grad:linear-gradient(135deg,#F6E2B8 0%,#E9CB93 45%,#C78E6B 100%);
+  --fx-glow:0 0 0 1px rgba(233,203,147,.35),0 0 24px rgba(233,203,147,.25);
+}
+html.sk.futur{background:#07070C}
+html.sk.futur body{background:transparent!important;color:var(--ink);font-family:var(--sans);letter-spacing:-.005em}
+#fx-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(900px 600px at 85% -10%,rgba(124,58,237,.22),transparent 60%),
+  radial-gradient(800px 600px at -10% 20%,rgba(92,26,46,.55),transparent 60%),
+  radial-gradient(700px 500px at 60% 110%,rgba(233,203,147,.12),transparent 60%),
+  linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px) 0 0/48px 48px,#07070C}
+html.sk.futur h1,html.sk.futur h2,html.sk.futur h3,html.sk.futur .sk-title,html.sk.futur .mx-h{font-family:var(--serif);letter-spacing:-.02em}
+html.sk.futur h1{font-weight:600}
+html.sk.futur h2{color:var(--muted);font-family:var(--sans);font-size:11.5px;letter-spacing:.22em;font-weight:600}
+/* Verre partout */
+html.sk.futur .panel,html.sk.futur .kpi,html.sk.futur .list,html.sk.futur .sheet-panel,html.sk.futur .sk-card,html.sk.futur .mx-list,html.sk.futur .mx-read,html.sk.futur .mx-annex,html.sk.futur .ne-tile,html.sk.futur .ae-card,html.sk.futur .cq,html.sk.futur .ap-portail,html.sk.futur .alert,html.sk.futur .ev{
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025))!important;border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),var(--lift-s)!important}
+html.sk.futur .sheet-panel{background:linear-gradient(180deg,rgba(22,20,32,.92),rgba(12,11,19,.94))!important}
+html.sk.futur .kpi .v{font-family:var(--serif);font-weight:600;font-size:26px;letter-spacing:-.03em;background:var(--fx-grad);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+html.sk.futur .kpi.lead,html.sk.futur .kpi.accent{border-top:1px solid rgba(233,203,147,.45)!important}
+html.sk.futur .kpi .l{letter-spacing:.16em;text-transform:uppercase;font-size:10.5px}
+/* Barre du haut et rail */
+html.sk.futur .top{background:rgba(7,7,12,.55)!important;border-bottom:1px solid var(--line)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html.sk.futur .sk-rail{background:rgba(10,10,18,.55);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border-right:1px solid var(--line)}
+html.sk.futur .sk-brand b{font-family:var(--serif);letter-spacing:.32em;text-transform:uppercase;font-size:15px;background:var(--fx-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.sk.futur .sk-nav{border-radius:12px;font-family:var(--sans)}
+html.sk.futur .sk-nav.on{background:rgba(233,203,147,.10);color:#fff;box-shadow:inset 0 0 0 1px rgba(233,203,147,.28),0 0 22px rgba(233,203,147,.12)}
+html.sk.futur .sk-nav.on svg{stroke:var(--gold);opacity:1;filter:drop-shadow(0 0 6px rgba(233,203,147,.6))}
+html.sk.futur .sk-find{background:rgba(255,255,255,.05)!important;border:1px solid var(--line)!important;border-radius:14px!important}
+/* Boutons, puces, champs */
+html.sk.futur .primary,html.sk.futur .add,html.sk.futur .btn-s.p,html.sk.futur .c3-a.p,html.sk.futur .btn{background:var(--fx-grad)!important;color:#1A1320!important;border:none!important;border-radius:14px!important;box-shadow:0 8px 30px rgba(233,203,147,.22),inset 0 1px 0 rgba(255,255,255,.5)!important;font-weight:600}
+html.sk.futur .ghost,html.sk.futur .btn-s,html.sk.futur .fs,html.sk.futur .btnlike.ghost{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.12)!important;color:var(--ink)!important;border-radius:14px!important}
+html.sk.futur .ghost:hover,html.sk.futur .btn-s:hover{border-color:rgba(233,203,147,.45)!important;box-shadow:0 0 18px rgba(233,203,147,.15)}
+html.sk.futur .chip{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.12)!important;color:var(--ink)!important;border-radius:999px!important}
+html.sk.futur .chip[aria-pressed="true"]{background:rgba(233,203,147,.14)!important;border-color:rgba(233,203,147,.55)!important;color:#F6E2B8!important;box-shadow:0 0 16px rgba(233,203,147,.18)}
+html.sk.futur input,html.sk.futur select,html.sk.futur textarea,html.sk.futur .search{background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important;border-radius:14px!important}
+html.sk.futur input:focus,html.sk.futur select:focus,html.sk.futur textarea:focus{border-color:rgba(233,203,147,.6)!important;box-shadow:var(--fx-glow)!important;outline:none}
+html.sk.futur label,html.sk.futur legend{color:var(--muted)}
+html.sk.futur .pill{border-radius:999px;backdrop-filter:blur(6px)}
+html.sk.futur .item{border-color:var(--line)!important}
+html.sk.futur .item:hover,html.sk.futur .mx-row:hover{background:rgba(255,255,255,.035)}
+html.sk.futur .mx-row.on{background:rgba(233,203,147,.08)!important;box-shadow:inset 2px 0 0 var(--gold)}
+html.sk.futur .mx-paper{background:rgba(250,248,252,.97);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
+html.sk.futur .mx-av{background:rgba(233,203,147,.10);color:var(--gold);border-color:rgba(233,203,147,.3)}
+html.sk.futur .mx-msg.out .mx-av{background:var(--fx-grad);color:#1A1320}
+html.sk.futur .mx-push,html.sk.futur .notice{background:rgba(233,203,147,.06)!important;border:1px solid rgba(233,203,147,.22)!important;border-radius:var(--r-lg)!important}
+/* Navigation du bas (téléphone) en capsule flottante */
+html.sk.futur .bnav{background:rgba(14,13,22,.72)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.1)!important;border-radius:26px!important;margin:0 12px calc(10px + env(safe-area-inset-bottom,0px))!important;left:0;right:0;box-shadow:0 20px 50px rgba(0,0,0,.55)!important}
+html.sk.futur .bnav button[aria-selected="true"],html.sk.futur .bnav button.on{color:var(--gold)!important}
+html.sk.futur .rf-plus,html.sk.futur .fab{border-radius:50%!important;background:var(--fx-grad)!important;color:#1A1320!important;box-shadow:0 0 0 6px rgba(7,7,12,.9),0 10px 30px rgba(233,203,147,.35)!important}
+/* Carte de l'Alsace */
+html.sk.futur .an-msvg .cm path{stroke:rgba(255,255,255,.08)}
+/* Pastille d'aperçu */
+#fx-pill{position:fixed;z-index:120;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(14,13,22,.8);border:1px solid rgba(233,203,147,.35);color:#F6E2B8;font:600 12.5px/1 Inter,system-ui,sans-serif;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#fx-pill button{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+@media (max-width:760px){#fx-pill{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:11.5px}}
+@media (prefers-reduced-motion:no-preference){html.sk.futur .panel,html.sk.futur .kpi,html.sk.futur .mx-row{transition:border-color .25s,box-shadow .25s,background .25s}}
 </style>
 </body>
 </html>
