@@ -8525,6 +8525,27 @@ async function mxLoad(quiet) {
     }).subscribe();
   }
 }
+async function mxSettings() {
+  const st = await window.OO_SB.rpc("mail_creds_status");
+  const cur = (st && st.data) || {};
+  openSheet(head("Connexion à ta boîte iCloud") +
+    '<p class="hint">Le mot de passe est rangé dans le coffre chiffré de ton serveur : il n\'est jamais affiché, ni gardé dans l\'appli. Pour le changer, crée un nouveau mot de passe d\'application sur appleid.apple.com, colle le ici, puis supprime l\'ancien chez Apple.</p>' +
+    '<form id="mxs-f" novalidate><label>Adresse iCloud d\'origine<input id="mxs-u" type="email" value="' + esc(cur.user || "") + '" placeholder="prenom.nom@icloud.com"></label>' +
+    '<label>Nouveau mot de passe d\'application<input id="mxs-p" type="password" autocomplete="off" placeholder="' + (cur.pass ? "Déjà enregistré : laisse vide pour le garder" : "xxxx-xxxx-xxxx-xxxx") + '"></label>' +
+    '<p class="hint" id="mxs-e" hidden></p><div class="actions"><button type="submit" class="primary">Enregistrer et tester</button></div></form>');
+  $("#mxs-f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const er = $("#mxs-e"), u = $("#mxs-u").value.trim(), pw = $("#mxs-p").value.trim();
+    const show = (m) => { er.textContent = m; er.hidden = false; };
+    if (!u) return show("Indique ton adresse iCloud.");
+    const r = await window.OO_SB.rpc("mail_set_creds", { p_user: u, p_pass: pw });
+    if (r.error) return show(r.error.message);
+    show("Enregistré. Test de la connexion…");
+    const t = await window.OO_SB.functions.invoke("mail-sync", { body: { action: "test" } });
+    if (t.error) { let m = t.error.message; try { m = (await t.error.context.json()).error || m; } catch (x) {} return show(m); }
+    show("Connexion réussie à ta boîte iCloud.");
+  });
+}
 async function mxSyncNow(btn) {
   if (!window.OO_SB) return;
   if (btn) { btn.disabled = true; btn.textContent = "Relève en cours…"; }
@@ -8556,7 +8577,7 @@ function mxPaint() {
   const sel = th.find((t) => t.k === MX.sel) || null;
   root.className = "mx" + (MX.mobileRead && sel ? " reading" : "");
   root.innerHTML =
-    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + (syncAt ? " · relevés " + esc(mxWhen(syncAt)) : "") + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-sync">Relever</button><a class="primary btnlike" href="mailto:">Écrire dans Spark</a></div></div>' +
+    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + (syncAt ? " · relevés " + esc(mxWhen(syncAt)) : "") + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-set">Connexion iCloud</button><button type="button" class="ghost" id="mx-sync">Relever</button><a class="primary btnlike" href="mailto:">Écrire dans Spark</a></div></div>' +
     (MX.err ? '<div class="notice"><p>' + esc(MX.err) + "</p></div>" : "") +
     '<div class="mx-grid"><section class="mx-list"><input type="search" class="search" id="mx-q" placeholder="Chercher un mail, un nom, une entreprise…" value="' + esc(MX.q) + '" data-keep><div class="tools mx-chips">' + chips.map(([k, l]) => '<button type="button" class="chip" aria-pressed="' + (MX.filt === k) + '" data-mxf="' + k + '">' + esc(l) + "</button>").join("") + "</div>" +
     (MX.list === null || MX.loading ? '<p class="hint mx-empty">Chargement des mails…</p>' : vis.length ? vis.map((t) => {
@@ -8566,6 +8587,7 @@ function mxPaint() {
     '</section><section class="mx-read">' + (sel ? mxReadHtml(sel) : '<div class="mx-empty big"><p>Choisis un mail à gauche.</p><p class="hint">À droite s\'affiche tout ce que l\'appli sait de ton interlocuteur.</p></div>') + "</section>" +
     '<aside class="mx-annex">' + (sel ? mxAnnexHtml(sel, th) : "") + "</aside></div>";
   $("#mx-sync").addEventListener("click", (e) => mxSyncNow(e.currentTarget));
+  $("#mx-set").addEventListener("click", mxSettings);
   let tq = null;
   $("#mx-q").addEventListener("input", (e) => { clearTimeout(tq); const val = e.target.value; tq = setTimeout(() => { MX.q = val; mxPaint(); const i = $("#mx-q"); if (i) { i.focus(); i.setSelectionRange(val.length, val.length); } }, 250); });
   root.querySelectorAll("[data-mxf]").forEach((b) => b.addEventListener("click", () => { MX.filt = b.dataset.mxf; mxPaint(); }));
