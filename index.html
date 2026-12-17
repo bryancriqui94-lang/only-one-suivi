@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-1840"</script><script src="shim.js?v=1712-1840"></script>
+<script>window.OO_VERSION="1712-2010"</script><script src="shim.js?v=1712-2010"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -643,7 +643,7 @@ function render() {
   const a = document.activeElement, keep = {};
   v.querySelectorAll("[data-keep]").forEach((el) => keep[el.id] = el.value);
   const focusId = a && v.contains(a) && a.id ? a.id : null, selS = a && a.selectionStart, selE = a && a.selectionEnd;
-  ({ aujourdhui: renderToday, chiffres: renderChiffres, menu: renderMenu, prospection: renderProspection, carnet: renderContacts, rdv: renderRdv, devis: renderDevisList, accueil: renderDash, agenda: renderAgenda, clients: renderClients, prestations: renderPrestas, depenses: renderDepenses, tarifs: renderTarifs, compta: renderCompta, arr: renderArr, apporteurs: renderApporteurs, reels: renderReels, cartes: renderCartes, abos: renderAbos, applis: renderApplis, prestataires: renderPrestataires })[state.view](v);
+  ({ aujourdhui: renderToday, chiffres: renderChiffres, menu: renderMenu, prospection: renderProspection, carnet: renderContacts, rdv: renderRdv, devis: renderDevisList, accueil: renderDash, agenda: renderAgenda, clients: renderClients, prestations: renderPrestas, depenses: renderDepenses, tarifs: renderTarifs, compta: renderCompta, arr: renderArr, apporteurs: renderApporteurs, reels: renderReels, cartes: renderCartes, abos: renderAbos, applis: renderApplis, prestataires: renderPrestataires, mails: renderMails })[state.view](v);
   decorateHub(v);
   Object.entries(keep).forEach(([id, val]) => {
     const el = document.getElementById(id);
@@ -8454,6 +8454,230 @@ function aeRenderList() {
 }
 
 
+/* ===== Boîte mail Only One : mails de bryan@onlyoneconciergerie.com (iCloud), avec l'annexe de ce que l'appli sait de l'interlocuteur =====
+   Les mails sont relevés toutes les 5 minutes par la fonction serveur « mail-sync » et rangés dans la table « mails ». */
+VIEWS.push("mails");
+(function () { const h = HUBS.find((x) => x.k === "jour"); if (h && !h.v.includes("mails")) h.v.splice(Math.min(2, h.v.length), 0, "mails"); })();
+SUBL.mails = "Mails";
+SK_IC.mails = '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6.5L21 7"/>';
+const MX = { list: null, loading: false, err: "", sel: null, filt: "tous", q: "", sync: null, ch: null, bodies: {}, mobileRead: false };
+state.mailsUnread = 0;
+{ const old = skCount; skCount = function (v) { return v === "mails" ? state.mailsUnread || 0 : old(v); }; }
+const MX_ME = "bryan@onlyoneconciergerie.com";
+const MX_GEN = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|icloud|me|mac|orange|wanadoo|free|sfr|neuf|laposte|aol|gmx|proton|protonmail|bbox|numericable)\./i;
+const MX_KIND = { client: "Client", prospect: "Prospect", apporteur: "Apporteur", prestataire: "Prestataire", contact: "Carnet", autre: "Autre" };
+
+function mxWho(m) {
+  if (m.dir === "out") { const t = (m.to_addrs || [])[0] || {}; return { addr: String(t.address || "").toLowerCase(), name: t.name || "" }; }
+  return { addr: String(m.from_addr || "").toLowerCase(), name: m.from_name || "" };
+}
+function mxIndex() {
+  const ix = { mail: {}, dom: {} };
+  const put = (raw, ent) => String(raw || "").toLowerCase().split(/[\s,;]+/).filter((e) => e.includes("@")).forEach((e) => {
+    if (!ix.mail[e]) ix.mail[e] = ent;
+    const d = e.split("@")[1];
+    if (d && !MX_GEN.test(d) && d !== "onlyoneconciergerie.com" && !ix.dom[d]) ix.dom[d] = ent;
+  });
+  state.clients.forEach((c) => put(c.email, { k: "client", x: c, nom: c.nom }));
+  (state.apporteurs || []).forEach((a) => put(a.email, { k: "apporteur", x: a, nom: a.nom }));
+  (state.prestataires || []).forEach((p) => put(p.email, { k: "prestataire", x: p, nom: p.nom }));
+  (state.contacts || []).filter((k) => !k.deleted).forEach((k) => put(k.email, { k: "contact", x: k, nom: k.structure || k.nom }));
+  try { if (nt.status === "ok") ntAll().forEach((r) => { put(r.email, { k: "prospect", x: r, nom: r.nom }); const s = String(r.site || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]; if (s && !ix.dom[s]) ix.dom[s] = { k: "prospect", x: r, nom: r.nom }; }); } catch (e) {}
+  return ix;
+}
+function mxFind(ix, addr) {
+  if (!addr) return null;
+  if (ix.mail[addr]) return ix.mail[addr];
+  const d = addr.split("@")[1];
+  return d && ix.dom[d] ? { ...ix.dom[d], viaDomaine: true } : null;
+}
+function mxWhen(d) {
+  const x = new Date(d), n = new Date();
+  if (isNaN(x)) return "";
+  if (x.toDateString() === n.toDateString()) return x.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  if (x.getFullYear() === n.getFullYear()) return x.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return x.toLocaleDateString("fr-FR");
+}
+function mxThreads() {
+  const by = {};
+  (MX.list || []).forEach((m) => { const k = m.thread_key || m.id; (by[k] = by[k] || []).push(m); });
+  return Object.entries(by).map(([k, ms]) => {
+    ms.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const last = ms[ms.length - 1];
+    const ext = ms.find((m) => m.dir === "in") || ms[0];
+    return { k, ms, last, who: mxWho(ext), unread: ms.filter((m) => m.dir === "in" && !m.seen).length, subject: (ms.find((m) => m.subject) || {}).subject || "(sans objet)" };
+  }).sort((a, b) => String(b.last.date).localeCompare(String(a.last.date)));
+}
+async function mxLoad(quiet) {
+  if (window.OO_DEMO) { MX.err = "La boîte mail n'est pas disponible en mode démo."; MX.list = []; return; }
+  if (!window.OO_SB) return;
+  if (!quiet) MX.loading = true;
+  const r = await window.OO_SB.from("mails").select("id,folder,dir,from_addr,from_name,to_addrs,cc_addrs,subject,date,snippet,seen,thread_key,atts,message_id").order("date", { ascending: false }).limit(600);
+  const s = await window.OO_SB.from("mail_state").select("folder,synced_at,last_error");
+  MX.loading = false;
+  if (r.error) { MX.err = "Impossible de lire les mails : " + r.error.message; return; }
+  MX.err = ""; MX.list = r.data || []; MX.sync = s.data || [];
+  state.mailsUnread = mxThreads().filter((t) => t.unread).length;
+  try { skRailPaint(); } catch (e) {}
+  if (!MX.ch && window.OO_SB.channel) {
+    MX.ch = window.OO_SB.channel("oo-mails").on("postgres_changes", { event: "*", schema: "public", table: "mails" }, () => {
+      clearTimeout(MX.t); MX.t = setTimeout(async () => { await mxLoad(true); if (state.view === "mails") mxPaint(); }, 800);
+    }).subscribe();
+  }
+}
+async function mxSyncNow(btn) {
+  if (!window.OO_SB) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Relève en cours…"; }
+  try {
+    const r = await window.OO_SB.functions.invoke("mail-sync", { body: { action: "sync" } });
+    if (r.error) { let m = r.error.message; try { const j = await r.error.context.json(); m = j.error || m; } catch (e) {} toast(m); }
+    else { const a = r.data && r.data.added || {}; const n = (a.in || 0) + (a.sent || 0); toast(n ? n + " nouveau" + (n > 1 ? "x mails" : " mail") : "Pas de nouveau mail"); }
+  } catch (e) { toast("Relève impossible pour le moment"); }
+  await mxLoad(true);
+  if (state.view === "mails") mxPaint();
+}
+function renderMails(v) {
+  v.innerHTML = '<div class="mx" id="mx"></div>';
+  if (MX.list === null && !MX.loading) mxLoad().then(() => { if (state.view === "mails") mxPaint(); });
+  mxPaint();
+}
+function mxPaint() {
+  const root = $("#mx");
+  if (!root) return;
+  const ix = mxIndex();
+  const th = mxThreads().map((t) => ({ ...t, ent: mxFind(ix, t.who.addr) }));
+  const kindOf = (t) => (t.ent ? t.ent.k : "autre");
+  const q = MX.q.trim().toLowerCase();
+  const vis = th.filter((t) => (MX.filt === "tous" || (MX.filt === "nonlus" ? t.unread : kindOf(t) === MX.filt)) &&
+    (!q || [t.subject, t.who.addr, t.who.name, t.ent && t.ent.nom, ...t.ms.map((m) => m.snippet)].join(" ").toLowerCase().includes(q)));
+  const counts = {}; th.forEach((t) => (counts[kindOf(t)] = (counts[kindOf(t)] || 0) + 1));
+  const syncAt = (MX.sync || []).map((s) => s.synced_at).filter(Boolean).sort().pop();
+  const chips = [["tous", "Tous"], ["nonlus", "Non lus" + (state.mailsUnread ? " · " + state.mailsUnread : "")], ...["client", "prospect", "apporteur", "prestataire", "contact", "autre"].filter((k) => counts[k]).map((k) => [k, { client: "Clients", prospect: "Prospects", apporteur: "Apporteurs", prestataire: "Prestataires", contact: "Carnet", autre: "Autres" }[k] + " · " + counts[k]])];
+  const sel = th.find((t) => t.k === MX.sel) || null;
+  root.className = "mx" + (MX.mobileRead && sel ? " reading" : "");
+  root.innerHTML =
+    '<div class="mx-top"><div><h1 class="mx-h">Mails</h1><p class="hint">' + esc(MX_ME) + (syncAt ? " · relevés " + esc(mxWhen(syncAt)) : "") + '</p></div><div class="mx-ta"><button type="button" class="ghost" id="mx-sync">Relever</button><a class="primary btnlike" href="mailto:">Écrire dans Spark</a></div></div>' +
+    (MX.err ? '<div class="notice"><p>' + esc(MX.err) + "</p></div>" : "") +
+    '<div class="mx-grid"><section class="mx-list"><input type="search" class="search" id="mx-q" placeholder="Chercher un mail, un nom, une entreprise…" value="' + esc(MX.q) + '" data-keep><div class="tools mx-chips">' + chips.map(([k, l]) => '<button type="button" class="chip" aria-pressed="' + (MX.filt === k) + '" data-mxf="' + k + '">' + esc(l) + "</button>").join("") + "</div>" +
+    (MX.list === null || MX.loading ? '<p class="hint mx-empty">Chargement des mails…</p>' : vis.length ? vis.map((t) => {
+      const nm = t.ent ? t.ent.nom : t.who.name || t.who.addr;
+      return '<button type="button" class="mx-row' + (t.unread ? " unread" : "") + (t.k === MX.sel ? " on" : "") + '" data-mxt="' + esc(t.k) + '"><span class="mx-r1"><b>' + esc(nm || "(inconnu)") + "</b>" + (t.ms.length > 1 ? '<span class="mx-n">' + t.ms.length + "</span>" : "") + '<span class="mx-d">' + esc(mxWhen(t.last.date)) + '</span></span><span class="mx-r2">' + (t.last.dir === "out" ? '<span class="mx-you">Vous :</span> ' : "") + esc(t.subject) + '</span><span class="mx-r3">' + esc(t.last.snippet || "") + "</span>" + (t.ent ? '<span class="mx-tag k-' + t.ent.k + '">' + MX_KIND[t.ent.k] + "</span>" : "") + "</button>";
+    }).join("") : '<p class="hint mx-empty">' + (th.length ? "Aucun mail avec ces filtres." : "Aucun mail Only One pour l'instant. Les mails envoyés et reçus avec ton adresse pro apparaîtront ici.") + "</p>") +
+    '</section><section class="mx-read">' + (sel ? mxReadHtml(sel) : '<div class="mx-empty big"><p>Choisis un mail à gauche.</p><p class="hint">À droite s\'affiche tout ce que l\'appli sait de ton interlocuteur.</p></div>') + "</section>" +
+    '<aside class="mx-annex">' + (sel ? mxAnnexHtml(sel, th) : "") + "</aside></div>";
+  $("#mx-sync").addEventListener("click", (e) => mxSyncNow(e.currentTarget));
+  let tq = null;
+  $("#mx-q").addEventListener("input", (e) => { clearTimeout(tq); const val = e.target.value; tq = setTimeout(() => { MX.q = val; mxPaint(); const i = $("#mx-q"); if (i) { i.focus(); i.setSelectionRange(val.length, val.length); } }, 250); });
+  root.querySelectorAll("[data-mxf]").forEach((b) => b.addEventListener("click", () => { MX.filt = b.dataset.mxf; mxPaint(); }));
+  root.querySelectorAll("[data-mxt]").forEach((b) => b.addEventListener("click", () => mxOpen(b.dataset.mxt)));
+  if (sel) mxBindRead(sel);
+}
+async function mxOpen(k) {
+  MX.sel = k; MX.mobileRead = true;
+  mxPaint();
+  const t = mxThreads().find((x) => x.k === k);
+  if (!t) return;
+  const need = t.ms.filter((m) => !MX.bodies[m.id]).map((m) => m.id);
+  if (need.length) {
+    const r = await window.OO_SB.from("mails").select("id,body_text,body_html").in("id", need);
+    (r.data || []).forEach((b) => (MX.bodies[b.id] = b));
+    if (MX.sel === k) mxPaint();
+  }
+  const unread = t.ms.filter((m) => m.dir === "in" && !m.seen).map((m) => m.id);
+  if (unread.length) {
+    t.ms.forEach((m) => { if (unread.includes(m.id)) m.seen = true; });
+    state.mailsUnread = mxThreads().filter((x) => x.unread).length;
+    try { skRailPaint(); } catch (e) {}
+    if (MX.sel === k) mxPaint();
+    window.OO_SB.functions.invoke("mail-sync", { body: { action: "seen", ids: unread } }).catch(() => {});
+  }
+}
+function mxReadHtml(t) {
+  const reply = t.ms.slice().reverse().find((m) => m.dir === "in") || t.ms[t.ms.length - 1];
+  const to = reply.dir === "in" ? reply.from_addr : ((reply.to_addrs || [])[0] || {}).address || "";
+  const subj = /^(re|tr|fwd?)\s*:/i.test(t.subject) ? t.subject : "Re: " + t.subject;
+  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Retour</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><a class="primary btnlike" href="mailto:' + esc(to) + "?subject=" + encodeURIComponent(subj) + '">Répondre dans Spark</a><button type="button" class="ghost" id="mx-unread">Marquer non lu</button></div></div>' +
+    t.ms.map((m) => {
+      const b = MX.bodies[m.id];
+      const tos = (m.to_addrs || []).map((a) => a.name || a.address).join(", ");
+      return '<article class="mx-msg' + (m.dir === "out" ? " out" : "") + '"><div class="mx-mh"><b>' + esc(m.dir === "out" ? "Vous" : m.from_name || m.from_addr) + '</b><span class="hint">' + esc(m.dir === "out" ? "à " + tos : m.from_addr) + '</span><span class="mx-d">' + esc(new Date(m.date).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</span></div>" +
+        (b ? (b.body_html ? '<iframe class="mx-frame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-mxb="' + esc(m.id) + '" title="Contenu du mail"></iframe>' : '<div class="mx-txt">' + esc(b.body_text || "").replace(/\n/g, "<br>") + "</div>") : '<p class="hint">' + esc(m.snippet || "") + "…</p>") +
+        ((m.atts || []).length ? '<div class="mx-att">' + m.atts.map((a) => "<span>" + esc(a.name) + "</span>").join("") + "</div>" : "") + "</article>";
+    }).join("");
+}
+function mxBindRead(t) {
+  const back = $("#mx-back"); back && back.addEventListener("click", () => { MX.mobileRead = false; mxPaint(); });
+  const un = $("#mx-unread");
+  un && un.addEventListener("click", () => {
+    const last = t.ms.slice().reverse().find((m) => m.dir === "in");
+    if (!last) return;
+    last.seen = false; MX.sel = null; MX.mobileRead = false;
+    state.mailsUnread = mxThreads().filter((x) => x.unread).length;
+    window.OO_SB.functions.invoke("mail-sync", { body: { action: "seen", ids: [last.id], seen: false } }).catch(() => {});
+    mxPaint();
+  });
+  document.querySelectorAll("iframe[data-mxb]").forEach((f) => {
+    const b = MX.bodies[f.dataset.mxb];
+    if (!b) return;
+    const html = String(b.body_html).replace(/<script[\s\S]*?<\/script>/gi, "");
+    f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>body{margin:0;font:15px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#1B1718;word-wrap:break-word}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>' + html + "</body></html>";
+    f.addEventListener("load", () => { try { f.style.height = Math.min(4000, f.contentDocument.documentElement.scrollHeight + 8) + "px"; } catch (e) { f.style.height = "600px"; } });
+  });
+  bindAnnex(t);
+}
+function mxAnnexHtml(t, th) {
+  const e = t.ent, who = t.who;
+  const others = th.filter((x) => x.who.addr === who.addr && x.k !== t.k).length;
+  const row = (l, v) => (v ? '<div class="mx-kv"><span>' + l + "</span><b>" + v + "</b></div>" : "");
+  let h = '<div class="mx-ah"><span class="mx-k">' + (e ? MX_KIND[e.k] + (e.viaDomaine ? " · même entreprise" : "") : "Interlocuteur inconnu") + "</span><h3>" + esc(e ? e.nom : who.name || who.addr) + '</h3><p class="hint">' + esc(who.addr) + "</p></div>";
+  if (!e) {
+    return h + '<p class="hint">Cette adresse n\'est dans aucune de tes fiches.</p><div class="mx-ab"><button type="button" class="primary" id="mx-newc">Créer un client</button><button type="button" class="ghost" id="mx-newp">Ajouter en prospect</button></div>' + (others ? '<p class="hint">' + others + " autre" + (others > 1 ? "s échanges" : " échange") + " avec cette adresse.</p>" : "");
+  }
+  const x = e.x;
+  if (e.k === "client") {
+    const ps = state.prestas.filter((p) => p.clientId === x.id);
+    const ca = ps.filter((p) => p.statut === "Payée").reduce((s, p) => s + N(p.montant), 0);
+    const next = ps.filter((p) => p.date && p.date >= iso()).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const lastP = ps.filter((p) => p.date && p.date < iso()).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const dv = state.devis.filter((d) => d.clientId === x.id && ["Envoyé", "En signature"].includes(d.statut));
+    h += row("Type", esc(x.type || "")) + row("Ville", esc(x.ville || "")) + row("Téléphone", x.tel ? '<a href="tel:' + esc(String(x.tel).replace(/\s/g, "")) + '">' + esc(x.tel) + "</a>" : "") +
+      row("Encaissé", eur(ca)) + row("Prestations", String(ps.length)) + row("Prochaine", next ? esc(fdate(next.date)) + " · " + esc(formuleName(next)) : "") + row("Dernière", lastP ? esc(fdate(lastP.date)) + " · " + esc(formuleName(lastP)) : "") +
+      row("Devis en attente", dv.length ? dv.length + " · " + eur(dv.reduce((s, d) => s + N(d.total || d.montant), 0)) : "") +
+      (x.notes ? '<p class="mx-note">' + esc(String(x.notes).slice(0, 260)) + "</p>" : "");
+  } else if (e.k === "prospect") {
+    h += row("Statut", esc(x.statut || "")) + row("Secteur", esc(x.secteur || x.categorie || "")) + row("Salariés", esc(x.effectif || "")) + row("Chiffre d'affaires", esc(x.ca || "")) + row("Ville", esc(x.ville || "")) +
+      row("Dirigeant", esc([x.dirigeant, x.fonction].filter(Boolean).join(" · "))) + row("Premier contact", x.premier ? esc(fdate(x.premier)) : "") + row("Relance", x.relance ? esc(fdate(x.relance)) : "") +
+      (x.notes ? '<p class="mx-note">' + esc(String(x.notes).slice(0, 320)) + "</p>" : "");
+  } else if (e.k === "apporteur") {
+    const ap = (state.apports || []).filter((a) => a.apporteurId === x.id);
+    h += row("Statut", esc(x.statut || "Actif")) + row("Structures déclarées", String(ap.length)) + row("Signées", String(ap.filter((a) => a.statut === "Signé").length)) + row("Téléphone", esc(x.tel || ""));
+  } else if (e.k === "prestataire") {
+    h += row("Catégorie", esc(x.categorie || "")) + row("Ville", esc(x.ville || "")) + row("Téléphone", esc(x.tel || ""));
+  } else {
+    h += row("Structure", esc(x.structure || "")) + row("Fonction", esc(x.fonction || "")) + row("Téléphone", esc(x.tel || ""));
+  }
+  return h + '<div class="mx-ab"><button type="button" class="primary" id="mx-open">Ouvrir la fiche</button></div>' + (others ? '<p class="hint">' + others + " autre" + (others > 1 ? "s échanges" : " échange") + " avec cette adresse.</p>" : "");
+}
+function bindAnnex(t) {
+  const e = t.ent;
+  const o = $("#mx-open");
+  if (o && e) o.addEventListener("click", () => ({ client: () => clientSheet(e.x), prospect: () => ntSheet(e.x), apporteur: () => apporteurSheet(e.x), prestataire: () => ppForm(e.x), contact: () => contactForm(e.x) })[e.k]());
+  const nc = $("#mx-newc");
+  if (nc) nc.addEventListener("click", () => clientForm({ nom: t.who.name || "", email: t.who.addr }));
+  const np = $("#mx-newp");
+  if (np) np.addEventListener("click", async () => {
+    const dom = t.who.addr.split("@")[1] || "";
+    const nom = t.who.name || (MX_GEN.test(dom) ? t.who.addr : aeTitle(dom.split(".")[0]));
+    const id = "p_" + normNom(nom).replace(/\s+/g, "_").slice(0, 50) + "_" + Math.random().toString(36).slice(2, 6);
+    try {
+      await base.collection("prospects_pros").doc(id).set({ nom, categorie: "Entreprise", statut: "A répondu", valide: false, email: t.who.addr, ville: "", tel: "", site: MX_GEN.test(dom) ? "" : dom, notes: "Ajouté depuis un mail : « " + t.subject + " ».", cree: iso(), maj: iso(), premier: "", relance: "" });
+      toast(nom + " ajouté à ta prospection");
+      setTimeout(mxPaint, 900);
+    } catch (er) { toast(errMsg(er)); }
+  });
+}
+
+
 (async () => {
   const h = location.hash.slice(1);
   setView(VIEWS.includes(h) && h !== "menu" ? h : "aujourdhui");
@@ -9860,6 +10084,54 @@ html.sk[data-theme="dark"] .add,html.sk[data-theme="dark"] .primary,html.sk[data
 .ae-b .btnlike{display:inline-flex;align-items:center;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--gold)}
 .ae-pg{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 0}
 .ae-msg{padding:24px 0;text-align:center}
+.mx-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.mx-h{margin:0}
+.mx-ta,.mx-ra,.mx-ab{display:flex;gap:8px;flex-wrap:wrap}
+.mx .btnlike{display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;padding:9px 16px;font-weight:600;font-size:14px}
+.mx a.primary.btnlike{background:var(--gold);color:#fff}
+.mx-grid{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr) minmax(240px,300px);gap:14px;align-items:start}
+.mx-list,.mx-read,.mx-annex{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;min-height:420px}
+.mx-list{max-height:calc(100vh - 170px);overflow:auto}
+.mx-read{max-height:calc(100vh - 170px);overflow:auto;padding:16px 18px}
+.mx-annex{position:sticky;top:12px;padding:16px}
+.mx-chips{margin:8px 0;flex-wrap:wrap}
+.mx-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);padding:10px 8px;border-radius:10px;cursor:pointer;color:inherit;position:relative}
+.mx-row.on{background:var(--gold-wash)}
+.mx-row.unread b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:7px;vertical-align:1px}
+.mx-r1{display:flex;align-items:baseline;gap:6px}
+.mx-r1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.mx-row:not(.unread) .mx-r1 b{font-weight:500}
+.mx-n{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px}
+.mx-d{font-size:12px;color:var(--muted);white-space:nowrap}
+.mx-r2{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-row.unread .mx-r2{font-weight:600}
+.mx-you{color:var(--muted)}
+.mx-r3{font-size:12.5px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mx-tag{justify-self:start;font-size:11px;border-radius:999px;padding:1px 8px;margin-top:3px;border:1px solid var(--line);color:var(--gold)}
+.mx-empty{padding:30px 10px;text-align:center}
+.mx-empty.big{padding:80px 20px;color:var(--muted)}
+.mx-rh{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:6px}
+.mx .mx-rh h2{margin:0 0 10px;font-size:22px;text-transform:none!important;letter-spacing:normal!important;color:var(--ink,inherit);font-family:var(--serif,inherit);font-weight:500}
+.mx-back{display:none;margin-bottom:8px}
+.mx-msg{border-top:1px solid var(--line);padding:14px 0}
+.mx-msg:first-of-type{border-top:none}
+.mx-msg.out .mx-mh b{color:var(--gold)}
+.mx-mh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:10px}
+.mx-mh .mx-d{margin-left:auto}
+.mx-frame{width:100%;border:none;min-height:120px;background:#fff;border-radius:10px}
+.mx-txt{font-size:15px;line-height:1.55;white-space:normal}
+.mx-att{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mx-att span{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:3px 9px}
+.mx-k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--gold)}
+.mx-ah h3{margin:4px 0 0;font-size:19px}
+.mx-ah{margin-bottom:12px}
+.mx-kv{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}
+.mx-kv span{color:var(--muted)}
+.mx-kv b{font-weight:600;text-align:right}
+.mx-note{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;white-space:pre-line}
+.mx-ab{margin:12px 0 8px}
+@media(max-width:1180px){.mx-grid{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}.mx-annex{grid-column:2;position:static}}
+@media(max-width:760px){.mx-grid{grid-template-columns:1fr}.mx-read,.mx-annex{display:none}.mx.reading .mx-list{display:none}.mx.reading .mx-read,.mx.reading .mx-annex{display:block;grid-column:auto}.mx-back{display:inline-flex}.mx-list,.mx-read{max-height:none}}
 </style>
 </body>
 </html>
