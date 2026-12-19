@@ -116,7 +116,7 @@ Si ton intérêt est élevé et que Bryan propose un rendez vous ou une étape c
 Si tu mets fin à l'échange pour de bon (raccroche, raccompagne, ne répond plus), fin = "non".
 N'utilise jamais de tiret « - » ni de tiret long dans tes réponses.
 
-Réponds UNIQUEMENT avec un objet JSON : {"reponse": "ta réplique", "interet": nombre de 0 à 100 (ton intérêt réel après cette réplique), "fin": null ou "rdv" ou "non", "pensee": "une phrase sur ce que tu penses vraiment à cet instant et que tu ne dis pas"}`;
+Réponds avec l'outil repondre : ta réplique, ton intérêt réel de 0 à 100 après cette réplique, fin ("aucune", "rdv" ou "non") et ce que tu penses vraiment sans le dire.`;
 }
 
 function transcript(p: P, h: Msg[]) {
@@ -124,11 +124,26 @@ function transcript(p: P, h: Msg[]) {
   return h.map((m) => (m.who === "moi" ? "BRYAN : " : m.who === "lui" ? p.prenom.toUpperCase() + " : " : "NOTE : ") + m.t).join("\n\n");
 }
 
-async function claude(key: string, system: string, user: string, max = 700) {
+const S = (d: string) => ({ type: "string", description: d });
+const L = (d: string) => ({ type: "array", items: { type: "string" }, description: d });
+const SCHEMAS: Record<string, Record<string, unknown>> = {
+  reply: { reponse: S("ta réplique"), interet: { type: "integer", description: "ton intérêt réel de 0 à 100" }, fin: { type: "string", enum: ["aucune", "rdv", "non"] }, pensee: S("ce que tu penses vraiment et ne dis pas") },
+  hint: { conseil: S("une ou deux phrases sur quoi faire maintenant"), exemple: S("une formulation naturelle qu'il pourrait utiliser") },
+  debrief: { note: { type: "integer", description: "de 0 à 10" }, titre: S("une phrase qui résume la session"), forces: L("2 à 4 points précis"), progres: L("2 à 4 points précis à travailler"), objections: { type: "array", items: { type: "object", properties: { objection: S("l'objection"), ta_reponse: S("ce qu'il a répondu, ou « pas de réponse »"), mieux: S("une formulation plus forte") }, required: ["objection", "ta_reponse", "mieux"] } }, phrase: S("une phrase à retenir pour le terrain réel") },
+};
+
+// Appelle l'IA en lui demandant de remplir un formulaire, avec un repli sur le texte si besoin.
+async function claude(key: string, system: string, user: string, kind: string, max = 900) {
+  const props = SCHEMAS[kind];
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: Deno.env.get("COACH_MODELE") || "claude-sonnet-5-5", max_tokens: max, system, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({
+      model: Deno.env.get("COACH_MODELE") || "claude-sonnet-5-5", max_tokens: max, system: system + "\n\nTu réponds toujours en appelant l'outil repondre, sans aucun texte autour.",
+      tools: [{ name: "repondre", description: "Donne ta réponse.", input_schema: { type: "object", properties: props, required: Object.keys(props) } }],
+      tool_choice: { type: "auto" },
+      messages: [{ role: "user", content: user }],
+    }),
   });
   if (!r.ok) {
     const t = await r.text();
@@ -136,10 +151,14 @@ async function claude(key: string, system: string, user: string, max = 700) {
     throw new Error(r.status === 429 ? "limite" : "ia");
   }
   const out = await r.json();
+  const tu = (out.content ?? []).find((c: { type: string }) => c.type === "tool_use");
+  if (tu && tu.input) return tu.input as Record<string, any>;
   const text = (out.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
-  if (a < 0 || b <= a) throw new Error("format");
-  return JSON.parse(text.slice(a, b + 1));
+  if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (_e) { /* suite */ } }
+  if (kind === "reply" && text.trim()) return { reponse: text.trim(), interet: 40, fin: "aucune", pensee: "" };
+  console.error("format", JSON.stringify(out).slice(0, 600));
+  throw new Error("format");
 }
 
 Deno.serve(async (req) => {
@@ -173,21 +192,21 @@ Deno.serve(async (req) => {
   try {
     if (action === "reply") {
       const debut = !hist.length ? (canal === "tel" ? "Ton téléphone sonne, tu décroches : écris ta toute première phrase." : "Bryan vient d'entrer dans tes locaux et se présente à toi : écris ta toute première réaction, avant qu'il ait vraiment parlé.") : "Écris ta prochaine réplique.";
-      const r = await claude(key, sysPatron(p, canal, offre), "Échange jusqu'ici :\n\n" + transcript(p, hist) + "\n\n" + debut);
-      return json({ reponse: String(r.reponse || ""), interet: Math.max(0, Math.min(100, Number(r.interet) || 0)), fin: ["rdv", "non"].includes(r.fin) ? r.fin : null, pensee: String(r.pensee || "") });
+      const r = await claude(key, sysPatron(p, canal, offre), "Échange jusqu'ici :\n\n" + transcript(p, hist) + "\n\n" + debut, "reply");
+      return json({ reponse: String(r.reponse || ""), interet: Math.max(0, Math.min(100, Number(r.interet) || 0)), fin: ["rdv", "non"].includes(String(r.fin)) ? r.fin : null, pensee: String(r.pensee || "") });
     }
     const coach = `Tu es un coach commercial bienveillant mais franc, spécialiste de la prospection B2B des petites entreprises en France. Tu entraînes Bryan, 25 ans, fondateur d'Only One, une conciergerie haut de gamme en Alsace. Il a été un excellent commercial terrain, mais il bloque quand il s'agit de vendre son propre service : peur du non, prévisions négatives, peur que ce soit trop cher. Ton rôle est de lui donner confiance par des remarques concrètes, jamais des généralités. Tu le tutoies. N'utilise jamais de tiret « - » ni de tiret long.
 Le patron simulé : ${p.prenom} ${p.nom}, ${p.role} de « ${p.structure} » (${p.activite}${p.effectif ? ", " + p.effectif + " salariés" : ""}), à ${p.ville}. Caractère : ${p.carac} Difficulté ${p.difficulte}/5. Objections prévues : ${p.objections.join(" | ")}. Levier caché : ${p.levier}
 Canal : ${canal}. Offre de Bryan : ${offre}`;
     if (action === "hint") {
-      const r = await claude(key, coach, "Échange jusqu'ici :\n\n" + transcript(p, hist) + `\n\nBryan demande un coup de pouce pour sa prochaine ${canal === "mail" ? "réponse écrite" : "phrase"}. Ne révèle pas le levier caché tel quel, oriente le vers la bonne question. Réponds UNIQUEMENT en JSON : {"conseil": "une ou deux phrases sur quoi faire maintenant", "exemple": "une formulation qu'il pourrait utiliser, dans son style, naturelle"}`, 500);
+      const r = await claude(key, coach, "Échange jusqu'ici :\n\n" + transcript(p, hist) + `\n\nBryan demande un coup de pouce pour sa prochaine ${canal === "mail" ? "réponse écrite" : "phrase"}. Ne révèle pas le levier caché tel quel, oriente le vers la bonne question. Réponds avec l'outil repondre.`, "hint", 600);
       return json({ conseil: String(r.conseil || ""), exemple: String(r.exemple || "") });
     }
     if (action === "debrief") {
       const issue = String(body.issue || "");
       const r = await claude(key, coach, "Échange complet :\n\n" + transcript(p, hist) + `\n\nIssue : ${issue || "arrêté par Bryan"}.
 Fais le débrief de cet entraînement. Valorise ce qui était bon avec des citations précises de ce qu'il a écrit. Pour chaque objection rencontrée, montre ce qu'il a répondu et une meilleure façon de la retourner. Rappelle lui qu'un non ici n'est qu'un entraînement et ce qu'il en tire.
-Réponds UNIQUEMENT en JSON : {"note": nombre de 0 à 10, "titre": "une phrase qui résume la session", "forces": ["2 à 4 points précis"], "progres": ["2 à 4 points précis à travailler"], "objections": [{"objection": "...", "ta_reponse": "ce qu'il a dit, ou « pas de réponse »", "mieux": "une formulation plus forte"}], "phrase": "une phrase à retenir pour le terrain réel"}`, 1800);
+Réponds avec l'outil repondre.`, "debrief", 3000);
       return json({ debrief: r });
     }
     return json({ error: "action" }, 400);
