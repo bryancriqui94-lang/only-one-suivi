@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1912-1645"</script><script src="shim.js?v=1912-1645"></script>
+<script>window.OO_VERSION="1912-1700"</script><script src="shim.js?v=1912-1700"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -9010,10 +9010,10 @@ async function coStart() {
   CO.busy = true; coPaint();
   try {
     const r = CO.from;
-    const prospect = r ? { nom: r.kind === "communes" ? "Mairie de " + r.nom : r.nom, ville: r.ville || "", secteur: r.secteur || (r.categorie && r.categorie !== "Entreprise" ? r.categorie : ""), effectif: String(r.effectif || ""), dirigeant: r.dirigeant || r.contact || "", fonction: r.fonction || "" } : null;
+    const prospect = r ? { nom: r.kind === "communes" ? "Mairie de " + r.nom : r.nom, ville: r.ville || "", secteur: r.secteur || (r.categorie && r.categorie !== "Entreprise" ? r.categorie : ""), effectif: String(r.effectif || ""), dirigeant: r.dirigeant || r.contact || "", fonction: r.fonction || "", notes: r.notes || "", accroche: r.accroche || "", ca: r.ca || "", creation: r.creation || "" } : null;
     const d = await coCall({ action: "start", cible: CO.set.cible, caractere: CO.set.caractere, difficulte: CO.set.difficulte, prospect });
     const p = d.persona;
-    Object.assign(CO, { p, canal: CO.set.canal, hist: [], interet: Math.max(5, 60 - p.difficulte * 10), fin: null, hint: null, debrief: null, saved: null, view: null });
+    Object.assign(CO, { p, dosOpen: true, canal: CO.set.canal, hist: [], interet: Math.max(5, 60 - p.difficulte * 10), fin: null, hint: null, debrief: null, saved: null, view: null });
     if (CO.canal !== "mail") await coReply();
   } catch (e) { toast(coErr(e)); }
   CO.busy = false; coPaint();
@@ -9095,7 +9095,7 @@ function coDebriefHtml(d, p, fin) {
     '<div class="co-cols"><section class="panel"><h2>Ce qui a marché</h2><ul class="co-list good">' + L(d.forces) + '</ul></section><section class="panel"><h2>À travailler</h2><ul class="co-list">' + L(d.progres) + "</ul></section></div>" +
     ((d.objections || []).length ? '<section class="panel"><h2>Les objections, et comment les retourner</h2>' + d.objections.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »' + (o.trouvee == null ? "" : ' <span class="pill ' + (o.trouvee ? "st-paid" : "st-lost") + '">' + (o.trouvee ? "Raison trouvée" : "Raison pas trouvée") + "</span>") + "</p>" + (o.raison ? '<p><span class="k">Sa vraie raison</span>' + esc(coClean(o.raison)) + "</p>" : "") + '<p><span class="k">Ta réponse</span>' + esc(coClean(o.ta_reponse)) + '</p><p class="better"><span class="k">Plus fort</span>' + esc(coClean(o.mieux)) + "</p></div>").join("") + "</section>" : "") +
     (d.phrase ? '<section class="panel co-phrase"><span class="k">À retenir pour le vrai terrain</span><p>' + esc(coClean(d.phrase)) + "</p></section>" : "") +
-    '<details class="panel co-reveal"><summary>Ce qu\'il fallait trouver</summary><p><span class="k">Son vrai déclencheur</span>' + esc(coClean(p.levier)) + "</p>" + (p.situation && p.situation.length ? '<div><span class="k">Sa situation</span><ul class="co-list">' + p.situation.map((x) => "<li>" + esc(coClean(x)) + "</li>").join("") + "</ul></div>" : "") + '<p><span class="k">Son caractère</span>' + esc(p.carac) + (p.humeur ? " " + esc(coClean(p.humeur)) : "") + "</p>" + (p.objs && p.objs.length ? '<div><span class="k">Ses objections et ce qu\'il y avait derrière</span>' + p.objs.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »</p><p><span class="k">Vraie raison</span>' + esc(coClean(o.raison)) + '</p><p class="better"><span class="k">Ce qui la levait</span>' + esc(coClean(o.cle)) + "</p></div>").join("") + "</div>" : '<p><span class="k">Ses objections prévues</span>' + esc((p.objections || []).join(" · ")) + "</p>") + "</details>";
+    '<details class="panel co-reveal"><summary>Ce qu\'il fallait trouver</summary>' + (p.dossier && p.dossier.length ? '<div><span class="k">Ton dossier de départ</span><ul class="co-list">' + p.dossier.map((x) => "<li>" + esc(coClean(x)) + "</li>").join("") + "</ul></div>" : "") + '<p><span class="k">Son vrai déclencheur</span>' + esc(coClean(p.levier)) + "</p>" + (p.situation && p.situation.length ? '<div><span class="k">Sa situation</span><ul class="co-list">' + p.situation.map((x) => "<li>" + esc(coClean(x)) + "</li>").join("") + "</ul></div>" : "") + '<p><span class="k">Son caractère</span>' + esc(p.carac) + (p.humeur ? " " + esc(coClean(p.humeur)) : "") + "</p>" + (p.objs && p.objs.length ? '<div><span class="k">Ses objections et ce qu\'il y avait derrière</span>' + p.objs.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »</p><p><span class="k">Vraie raison</span>' + esc(coClean(o.raison)) + '</p><p class="better"><span class="k">Ce qui la levait</span>' + esc(coClean(o.cle)) + "</p></div>").join("") + "</div>" : '<p><span class="k">Ses objections prévues</span>' + esc((p.objections || []).join(" · ")) + "</p>") + "</details>";
 }
 function coSetup() {
   const chip = (k, list) => list.map((x) => '<button class="chip" type="button" data-cos="' + k + '" data-cov="' + x[0] + '" aria-pressed="' + (String(CO.set[k]) === String(x[0])) + '">' + x[1] + "</button>").join("");
@@ -9143,6 +9143,7 @@ function coPaint() {
   const mail = CO.canal === "mail", started = CO.hist.length > 0;
   root.innerHTML = '<div class="co-live">' +
     '<div class="co-top">' + coPersonaCard(CO.p, CO.canal) + coGauge(CO.interet) + "</div>" +
+    (CO.p.dossier && CO.p.dossier.length ? '<details class="co-dos" id="co-dos"' + (CO.dosOpen !== false ? " open" : "") + '><summary>Ton dossier sur ' + esc(CO.p.structure) + '<small>Ce que tu as pu trouver avant de le contacter : cherche ton angle d\'accroche</small></summary><ul>' + CO.p.dossier.map((x) => { const t = coClean(x), i = t.indexOf(" : "); return "<li>" + (i > 0 && i < 50 ? "<b>" + esc(t.slice(0, i)) + "</b>" + esc(t.slice(i + 3)) : esc(t)) + "</li>"; }).join("") + "</ul></details>" : "") +
     '<div class="co-chat" id="co-chat">' + (started ? "" : '<p class="co-note">' + (mail ? "Tu as trouvé son adresse. Écris lui ton premier mail, comme pour de vrai." : "…") + "</p>") + coBubbles(CO.hist, CO.think, CO.p) + (CO.busy && started ? '<div class="co-b him typing"><div class="co-t"><i></i><i></i><i></i></div></div>' : "") + "</div>" +
     (CO.fin ? '<div class="co-end ' + CO.fin + '"><b>' + (CO.fin === "rdv" ? "Il a accepté un rendez vous." : "Il a mis fin à l'échange.") + "</b><span>" + (CO.fin === "rdv" ? "Bien joué. Regarde dans le débrief ce qui l'a fait basculer." : "C'est exactement pour ça qu'on s'entraîne : un non ici ne coûte rien, et le débrief te montre comment le retourner.") + '</span><button class="primary" type="button" id="co-deb">Voir le débrief</button></div>' :
       (CO.hint ? '<div class="co-hint"><span class="k">Coup de pouce</span><p>' + esc(coClean(CO.hint.conseil)) + "</p>" + (CO.hint.exemple ? '<p class="ex">« ' + esc(coClean(CO.hint.exemple)) + ' »</p><button class="ghost" type="button" id="co-use">Partir de cette phrase</button>' : "") + "</div>" : "") +
@@ -9151,6 +9152,7 @@ function coPaint() {
     (CO.deb ? '<p class="co-wait">Ton coach relit tout l\'échange et prépare ton débrief…</p>' : "") +
     "</div>";
   const chat = $("#co-chat"); if (chat) chat.scrollTop = chat.scrollHeight;
+  const dos = $("#co-dos"); if (dos) dos.addEventListener("toggle", () => { CO.dosOpen = dos.open; });
   const f = $("#co-form");
   if (f) {
     f.addEventListener("submit", (e) => { e.preventDefault(); coSend(); });
@@ -10772,6 +10774,9 @@ html.sk.futur .an-msvg .cm path{stroke:rgba(255,255,255,.08)}
 .co-phrase p{font:500 17px/1.4 var(--serif);margin:0;color:var(--gold)}
 .co-reveal summary{cursor:pointer;font-weight:600}.co-reveal p{margin:10px 0 0}.co-reveal>div{margin-top:12px}.co-obj .pill{margin-left:6px;vertical-align:middle;font-size:11px}
 @media(max-width:760px){.co-top{position:static}.co-cols{grid-template-columns:1fr}.co-b{max-width:92%}.co-chat{max-height:none}.pv-row{grid-template-columns:110px minmax(0,1fr) 24px}.co-deb{align-items:flex-start}}
+.co-dos{padding:12px 14px;border-radius:var(--r-lg,12px);background:var(--gold-wash);border:1px solid var(--line)}
+.co-dos summary{cursor:pointer;font-weight:600;color:var(--gold)}.co-dos summary small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+.co-dos ul{margin:10px 0 0;padding-left:18px;display:grid;gap:7px}.co-dos li{line-height:1.45;font-size:14px}.co-dos li b{display:block;font-size:12px;color:var(--muted);font-weight:500}
 </style>
 </body>
 </html>

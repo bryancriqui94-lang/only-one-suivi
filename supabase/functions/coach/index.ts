@@ -101,19 +101,20 @@ function persona(o: Record<string, unknown>) {
 }
 
 type Obj = { objection: string; raison: string; cle: string };
-type P = ReturnType<typeof persona> & { situation?: string[]; objs?: Obj[]; humeur?: string };
+type P = ReturnType<typeof persona> & { situation?: string[]; objs?: Obj[]; humeur?: string; dossier?: string[] };
 const objList = (p: P) => (p.objs && p.objs.length ? p.objs.map((x) => `« ${x.objection} » (vraie raison : ${x.raison} ; ce qui peut la lever : ${x.cle})`) : p.objections).join(" | ");
 const situ = (p: P) => (p.situation && p.situation.length ? p.situation.join(" ") : "");
 
 // Construit une situation réaliste et cohérente autour du patron tiré au hasard.
-async function enrichir(key: string, p: P, offre: string) {
+async function enrichir(key: string, p: P, offre: string, pr = "") {
   const r = await claude(key, `Tu prépares un personnage pour un simulateur d'entraînement à la prospection, en Alsace du Nord. Tout doit être crédible pour une vraie structure de ce type et de cette taille en France : chiffres, habitudes, vocabulaire. N'utilise jamais de tiret « - » ni de tiret long.
 Bryan, fondateur d'Only One, va le prospecter. Son offre : ${offre}`, `Le personnage : ${p.prenom} ${p.nom}, ${p.role} de « ${p.structure} », ${p.activite}${p.effectif ? ", " + p.effectif + " salariés" : ""}, à ${p.ville}. Caractère : ${p.carac} Difficulté ${p.difficulte} sur 5. Contexte du moment : ${p.contexte}.
-Invente :
+Invente, en restant bref : chaque fait, chaque raison et chaque information tient en une phrase de 30 mots maximum.
 1. sa situation concrète en 4 à 6 faits courts et précis : s'il a un CSE ou pas (une entreprise de moins de 11 salariés n'en a pas), ce qu'il fait aujourd'hui pour ses équipes et combien ça lui coûte à peu près, un événement récent, ce qu'il a déjà essayé, qui décide vraiment des dépenses ;
 2. trois objections qu'il opposera à Bryan, adaptées à SA situation (pas génériques), chacune avec sa vraie raison cachée (ce qu'il y a vraiment derrière) et ce qui peut concrètement la lever ;
 3. son vrai déclencheur caché, cohérent avec la situation, qu'il ne dira que si Bryan pose les bonnes questions ;
-4. son humeur au moment où Bryan le contacte, en une phrase.`, "persona", 4000);
+4. son humeur au moment où Bryan le contacte, en une phrase ;
+5. le dossier de Bryan : 4 à 6 informations que Bryan peut réalistement connaître AVANT de le contacter, en cherchant comme un bon prospecteur (site internet, page Facebook ou LinkedIn, offres d'emploi en ligne, avis Google, article du journal local, registre des entreprises, bouche à oreille). Elles doivent être cohérentes avec la situation et donner des pistes d'accroche, sans révéler directement le déclencheur ni les vraies raisons. Indique à chaque fois la source, par exemple « Offre d'emploi en ligne : ... ».${pr ? "\nCe que Bryan a déjà noté sur cette entreprise, à reprendre et compléter : " + pr : ""}`, "persona", 8000);
   const objs = arr(r.objections).filter((x: Obj) => x && x.objection).slice(0, 4);
   if (objs.length) { p.objs = objs; p.objections = objs.map((x: Obj) => x.objection); }
   else console.error("enrichir sans objections", JSON.stringify(r).slice(0, 500));
@@ -121,6 +122,8 @@ Invente :
   if (si.length) p.situation = si.map(String).slice(0, 8);
   if (r.levier) p.levier = String(r.levier);
   if (r.humeur) p.humeur = String(r.humeur);
+  const dos = arr(r.dossier);
+  if (dos.length) p.dossier = dos.map(String).slice(0, 8);
   return p;
 }
 // Les listes reviennent parfois écrites en texte : on les relit.
@@ -145,7 +148,7 @@ Difficulté ${p.difficulte} sur 5 : à 1 tu es plutôt ouvert, à 5 tu es très 
 ${situ(p) ? "Ta situation réelle : " + situ(p) + "\n" : ""}${p.humeur ? "Ton humeur à ce moment : " + p.humeur + "\n" : ""}Tes objections (sors les quand elles viennent naturellement, une à la fois, ne les annonce pas toutes) : ${objList(p)}
 Ce qui pourrait vraiment te faire dire oui, et que tu ne dis PAS spontanément : ${p.levier} Tu ne le révèles que si Bryan pose de bonnes questions sur ta situation, ton équipe, tes difficultés.
 
-Ce que Bryan propose (il peut s'y référer, toi tu ne le connais pas au départ) : ${offre}
+${p.dossier && p.dossier.length ? "Ce que Bryan a pu savoir de toi avant de te contacter (infos publiques, s'il y fait allusion c'est normal) : " + p.dossier.join(" ") + "\n\n" : ""}Ce que Bryan propose (il peut s'y référer, toi tu ne le connais pas au départ) : ${offre}
 
 Règles du jeu :
 Reste toujours dans ton personnage, en français naturel, jamais de langage d'IA, jamais de conseil à Bryan.
@@ -170,7 +173,7 @@ const S = (d: string) => ({ type: "string", description: d });
 const L = (d: string) => ({ type: "array", items: { type: "string" }, description: d });
 const SCHEMAS: Record<string, Record<string, unknown>> = {
   reply: { reponse: S("ta réplique"), interet: { type: "integer", description: "ton intérêt réel de 0 à 100" }, fin: { type: "string", enum: ["aucune", "rdv", "non"] }, pensee: S("ce que tu penses vraiment et ne dis pas") },
-  persona: { situation: L("4 à 6 faits courts et précis"), objections: { type: "array", items: { type: "object", properties: { objection: S("la phrase qu'il dira, à l'oral"), raison: S("ce qu'il y a vraiment derrière"), cle: S("ce qui peut concrètement la lever") }, required: ["objection", "raison", "cle"] } }, levier: S("son vrai déclencheur caché"), humeur: S("son humeur au moment du contact") },
+  persona: { situation: L("4 à 6 faits courts et précis"), objections: { type: "array", items: { type: "object", properties: { objection: S("la phrase qu'il dira, à l'oral"), raison: S("ce qu'il y a vraiment derrière"), cle: S("ce qui peut concrètement la lever") }, required: ["objection", "raison", "cle"] } }, levier: S("son vrai déclencheur caché"), humeur: S("son humeur au moment du contact"), dossier: L("4 à 6 informations publiques, chacune avec sa source") },
   hint: { conseil: S("une ou deux phrases sur quoi faire maintenant"), exemple: S("une formulation naturelle qu'il pourrait utiliser") },
   debrief: { note: { type: "integer", description: "de 0 à 10" }, titre: S("une phrase qui résume la session"), forces: L("2 à 4 points précis"), progres: L("2 à 4 points précis à travailler"), objections: { type: "array", items: { type: "object", properties: { objection: S("l'objection"), raison: S("sa vraie raison cachée"), trouvee: { type: "boolean", description: "Bryan a t il trouvé ou touché la vraie raison" }, ta_reponse: S("ce qu'il a répondu, ou « pas de réponse »"), mieux: S("une formulation plus forte, qui vise la vraie raison") }, required: ["objection", "raison", "trouvee", "ta_reponse", "mieux"] } }, phrase: S("une phrase à retenir pour le terrain réel") },
 };
@@ -236,7 +239,8 @@ Deno.serve(async (req) => {
       if (pr.dirigeant) { const parts = String(pr.dirigeant).trim().split(/\s+/); p.prenom = parts[0] || p.prenom; p.nom = parts.slice(1).join(" ") || p.nom; }
       if (pr.fonction) p.role = String(pr.fonction).toLowerCase().slice(0, 60);
     }
-    try { await enrichir(key, p, offre0); } catch (e) { console.error("enrichir", (e as Error).message); }
+    const notes = pr ? [pr.notes, pr.accroche, pr.ca ? "chiffre d'affaires " + pr.ca : "", pr.creation ? "créée en " + pr.creation : ""].filter(Boolean).join(" ; ").slice(0, 800) : "";
+    try { await enrichir(key, p, offre0, notes); } catch (e) { console.error("enrichir", (e as Error).message); }
     return json({ persona: p });
   }
 
@@ -253,6 +257,7 @@ Deno.serve(async (req) => {
       return json({ reponse: String(r.reponse || ""), interet: Math.max(0, Math.min(100, Number(r.interet) || 0)), fin: ["rdv", "non"].includes(String(r.fin)) ? r.fin : null, pensee: String(r.pensee || "") });
     }
     const coach = `Tu es un coach commercial bienveillant mais franc, spécialiste de la prospection B2B des petites entreprises en France. Tu entraînes Bryan, 25 ans, fondateur d'Only One, une conciergerie haut de gamme en Alsace. Il a été un excellent commercial terrain, mais il bloque quand il s'agit de vendre son propre service : peur du non, prévisions négatives, peur que ce soit trop cher. Ton rôle est de lui donner confiance par des remarques concrètes, jamais des généralités. Tu le tutoies. N'utilise jamais de tiret « - » ni de tiret long.
+Ce que Bryan savait avant de le contacter : ${(p.dossier || []).join(" ") || "rien de particulier"}
 Le patron simulé : ${p.prenom} ${p.nom}, ${p.role} de « ${p.structure} » (${p.activite}${p.effectif ? ", " + p.effectif + " salariés" : ""}), à ${p.ville}. Caractère : ${p.carac} Difficulté ${p.difficulte}/5. ${situ(p) ? "Sa situation : " + situ(p) + " " : ""}Objections prévues : ${objList(p)}. Levier caché : ${p.levier}
 Canal : ${canal}. Offre de Bryan : ${offre}`;
     if (action === "hint") {
@@ -262,7 +267,7 @@ Canal : ${canal}. Offre de Bryan : ${offre}`;
     if (action === "debrief") {
       const issue = String(body.issue || "");
       const r = await claude(key, coach, "Échange complet :\n\n" + transcript(p, hist) + `\n\nIssue : ${issue || "arrêté par Bryan"}.
-Fais le débrief de cet entraînement. Valorise ce qui était bon avec des citations précises de ce qu'il a écrit. Pour chaque objection rencontrée, donne sa vraie raison, dis franchement si Bryan l'a trouvée, montre ce qu'il a répondu et une meilleure façon de la retourner en visant cette vraie raison. Rappelle lui qu'un non ici n'est qu'un entraînement et ce qu'il en tire.
+Fais le débrief de cet entraînement. Valorise ce qui était bon avec des citations précises de ce qu'il a écrit. Dis s'il a su utiliser son dossier de départ pour trouver un bon angle d'accroche. Pour chaque objection rencontrée, donne sa vraie raison, dis franchement si Bryan l'a trouvée, montre ce qu'il a répondu et une meilleure façon de la retourner en visant cette vraie raison. Rappelle lui qu'un non ici n'est qu'un entraînement et ce qu'il en tire.
 Réponds avec l'outil repondre.`, "debrief", 5000);
       for (const k of ["forces", "progres", "objections"]) r[k] = arr(r[k]);
       return json({ debrief: r });
