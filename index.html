@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1912-1745"</script><script src="shim.js?v=1912-1745"></script>
+<script>window.OO_VERSION="1912-2005"</script><script src="shim.js?v=1912-2005"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8462,6 +8462,20 @@ VIEWS.push("mails");
 SUBL.mails = "Mails";
 SK_IC.mails = '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 7l9 6.5L21 7"/>';
 const MX = { list: null, loading: false, err: "", sel: null, filt: "tous", q: "", sync: null, ch: null, bodies: {}, mobileRead: false, full: false, draft: {} };
+/* Brouillons de mails gardés sur l'appareil, pour ne rien perdre si l'appli se recharge. */
+const MX_DKEY = "oo-mx-drafts";
+try { const d = JSON.parse(localStorage.getItem(MX_DKEY) || "{}"); if (d && typeof d === "object") MX.draft = d; } catch (e) {}
+let mxDT = 0;
+function mxSaveDrafts() {
+  clearTimeout(mxDT);
+  mxDT = setTimeout(() => {
+    try {
+      const out = {};
+      Object.entries(MX.draft).forEach(([k, d]) => { if (d && (d.body || d.subject || d.to || d.cc)) out[k] = d; });
+      localStorage.setItem(MX_DKEY, JSON.stringify(out));
+    } catch (e) {}
+  }, 300);
+}
 state.mailsUnread = 0;
 { const old = skCount; skCount = function (v) { return v === "mails" ? state.mailsUnread || 0 : old(v); }; }
 const MX_ME = "bryan@onlyoneconciergerie.com";
@@ -8837,7 +8851,7 @@ function mxBindComposer(t) {
   const paintSig = () => { $("#mxc-sigp").innerHTML = short ? SIG_SHORT : SIG_FULL; box.querySelectorAll("[data-mxsig]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.mxsig === "short") === short))); };
   paintSig();
   box.querySelectorAll("[data-mxsig]").forEach((b) => b.addEventListener("click", () => { short = b.dataset.mxsig === "short"; d.short = short; paintSig(); }));
-  const keep = () => { d.to = $("#mxc-to").value; d.cc = $("#mxc-cc").value; d.subject = $("#mxc-subj").value; d.body = $("#mxc-body").value; };
+  const keep = () => { d.to = $("#mxc-to").value; d.cc = $("#mxc-cc").value; d.subject = $("#mxc-subj").value; d.body = $("#mxc-body").value; mxSaveDrafts(); };
   ["mxc-to", "mxc-cc", "mxc-subj", "mxc-body"].forEach((id) => $("#" + id).addEventListener("input", keep));
   const ta = $("#mxc-body");
   const grow = () => { ta.style.height = "auto"; ta.style.height = Math.max(180, ta.scrollHeight + 4) + "px"; };
@@ -8852,7 +8866,7 @@ function mxBindComposer(t) {
     try { $("#mxc-subj").value = m.objet(c); $("#mxc-body").value = m.corps(c); } catch (e) {}
     keep(); grow();
   });
-  $("#mxc-clear").addEventListener("click", () => { MX.draft[key] = {}; mxPaint(); });
+  $("#mxc-clear").addEventListener("click", () => { MX.draft[key] = {}; mxSaveDrafts(); mxPaint(); });
   const send = $("#mxc-send");
   send.addEventListener("click", async () => {
     const err = $("#mxc-err"), fail = (m) => { err.textContent = m; err.hidden = false; };
@@ -8882,7 +8896,7 @@ function mxBindComposer(t) {
     try {
       const r = await window.OO_SB.functions.invoke("mail-sync", { body: { action: "send", to, cc, subject, html, text, inReplyTo, references } });
       if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch (x) {} throw new Error(m); }
-      MX.draft[key] = {};
+      MX.draft[key] = {}; mxSaveDrafts();
       toast(r.data && r.data.copie === false ? "Mail envoyé (copie dans les envoyés iCloud impossible)" : "Mail envoyé");
       if (key === "__new") MX.sel = null;
       await mxLoad(true);
@@ -8984,7 +8998,35 @@ function pvMount(r) {
 }
 
 /* ---------- Simulateur ---------- */
-const CO = { p: null, canal: "mail", hist: [], interet: 50, fin: null, busy: false, think: false, hint: null, debrief: null, set: { canal: "mail", cible: "entreprise", caractere: "", difficulte: "" }, from: null, saved: null, view: null };
+const CO = { p: null, canal: "mail", hist: [], interet: 50, fin: null, busy: false, think: false, hint: null, debrief: null, set: { canal: "mail", cible: "entreprise", caractere: "", difficulte: "" }, from: null, saved: null, view: null, draft: "" };
+/* La session en cours et le texte que tu tapes sont gardés sur l'appareil : un rechargement de l'appli ou un changement d'écran ne fait rien perdre. */
+const CO_KEY = "oo-co-v1";
+let coSaveT = 0;
+function coSave(now) {
+  clearTimeout(coSaveT);
+  const go = () => {
+    try {
+      if (!CO.p) { localStorage.removeItem(CO_KEY); return; }
+      localStorage.setItem(CO_KEY, JSON.stringify({ p: CO.p, canal: CO.canal, hist: CO.hist, interet: CO.interet, fin: CO.fin, set: CO.set, dosOpen: CO.dosOpen, think: CO.think, draft: CO.draft, debrief: CO.debrief, saved: CO.saved, from: CO.from ? { id: CO.from.id, nom: CO.from.nom, kind: CO.from.kind } : null, at: Date.now() }));
+    } catch (e) {}
+  };
+  if (now) go(); else coSaveT = setTimeout(go, 400);
+}
+(function coLoad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(CO_KEY) || "null");
+    if (!o || !o.p || Date.now() - (o.at || 0) > 14 * 864e5) return;
+    Object.assign(CO, { p: o.p, canal: o.canal || "mail", hist: o.hist || [], interet: o.interet == null ? 50 : o.interet, fin: o.fin || null, set: { ...CO.set, ...(o.set || {}) }, dosOpen: o.dosOpen, think: !!o.think, draft: o.draft || "", debrief: o.debrief || null, saved: o.saved || null, from: o.from || null });
+    const last = CO.hist[CO.hist.length - 1];
+    CO.pending = !CO.fin && !CO.debrief && last && last.who === "moi";
+  } catch (e) {}
+})();
+async function coResume() {
+  if (!CO.pending || CO.busy) return;
+  CO.pending = false; CO.busy = true; coPaint();
+  try { await coReply(); } catch (e) { toast(coErr(e)); }
+  CO.busy = false; coPaint();
+}
 const CO_CARAC = [["", "Surprise"], ["bienveillant", "Bienveillant"], ["presse", "Pressé"], ["sceptique", "Sceptique"], ["ferme", "Fermé"], ["piquant", "Piquant"], ["radin", "Radin"], ["pas_decideur", "Pas décideur"]];
 const CO_CANAL = [["mail", "Par mail"], ["tel", "Au téléphone"], ["terrain", "Sur le terrain"]];
 const CO_CIBLE = [["entreprise", "Une entreprise"], ["club", "Un club"], ["commune", "Une commune"]];
@@ -9037,7 +9079,7 @@ async function coSend() {
   if (!t || CO.busy || CO.fin) return;
   CO.hist.push({ who: "moi", t });
   CO.hint = null;
-  ta.value = "";
+  ta.value = ""; CO.draft = ""; coSave(true);
   CO.busy = true; coPaint();
   try {
     if (CO.canal === "mail" && CO.p.silence && !CO.hist.some((m) => m.who === "lui")) {
@@ -9045,7 +9087,7 @@ async function coSend() {
       await new Promise((ok) => setTimeout(ok, 900));
       CO.hist.push({ who: "note", t: "Huit jours plus tard : toujours pas de réponse. C'est le cas le plus fréquent, et ça ne veut pas dire non. Écris ta relance." });
     } else await coReply();
-  } catch (e) { CO.hist.pop(); ta && (ta.value = t); toast(coErr(e)); }
+  } catch (e) { CO.hist.pop(); CO.draft = t; toast(coErr(e)); }
   CO.busy = false; coPaint();
   const box = $("#co-chat"); if (box) box.scrollTop = box.scrollHeight;
   const t2 = $("#co-in"); if (t2) t2.focus();
@@ -9070,6 +9112,8 @@ async function coDebrief() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+const coPaint0 = coPaint;
+coPaint = function () { coPaint0(); coSave(); if (CO.pending && state.view === "entrainement") setTimeout(coResume, 50); };
 function renderEntrainement(v) {
   // Pendant une session, l'appli se redessine parfois toute seule (données reçues en direct) : on garde l'échange tel quel pour ne pas perdre ce que tu tapes.
   if (v.querySelector("#co") && CO.p && !CO.debrief && !CO.view) { v.querySelectorAll(":scope > .subnav").forEach((e) => e.remove()); return; }
@@ -9154,7 +9198,7 @@ function coPaint() {
     '<div class="co-chat" id="co-chat">' + (started ? "" : '<p class="co-note">' + (mail ? "Tu as trouvé son adresse. Écris lui ton premier mail, comme pour de vrai." : "…") + "</p>") + coBubbles(CO.hist, CO.think, CO.p) + (CO.busy && started ? '<div class="co-b him typing"><div class="co-t"><i></i><i></i><i></i></div></div>' : "") + "</div>" +
     (CO.fin ? '<div class="co-end ' + CO.fin + '"><b>' + (CO.fin === "rdv" ? "Il a accepté un rendez vous." : "Il a mis fin à l'échange.") + "</b><span>" + (CO.fin === "rdv" ? "Bien joué. Regarde dans le débrief ce qui l'a fait basculer." : "C'est exactement pour ça qu'on s'entraîne : un non ici ne coûte rien, et le débrief te montre comment le retourner.") + '</span><button class="primary" type="button" id="co-deb">Voir le débrief</button></div>' :
       (CO.hint ? '<div class="co-hint"><span class="k">Coup de pouce</span><p>' + esc(coClean(CO.hint.conseil)) + "</p>" + (CO.hint.exemple ? '<p class="ex">« ' + esc(coClean(CO.hint.exemple)) + ' »</p><button class="ghost" type="button" id="co-use">Partir de cette phrase</button>' : "") + "</div>" : "") +
-      '<form class="co-comp" id="co-form"><textarea id="co-in" data-keep rows="' + (mail ? 6 : 2) + '" placeholder="' + (mail ? (started ? "Ta réponse…" : "Objet et message : Bonjour Monsieur " + esc(CO.p.nom) + ",") : "Ce que tu lui dis…") + '"' + (CO.busy ? " disabled" : "") + '></textarea><div class="co-bar"><button class="ghost" type="button" id="co-hint"' + (CO.busy ? " disabled" : "") + '>Coup de pouce</button><label class="check"><input type="checkbox" id="co-think"' + (CO.think ? " checked" : "") + "> Voir ce qu'il pense</label><span class=\"sp\"></span><button class=\"ghost\" type=\"button\" id=\"co-stop\"" + (CO.busy ? " disabled" : "") + ">" + (CO.hist.some((m) => m.who === "moi") ? "Terminer et débriefer" : "Abandonner") + '</button><button class="primary" type="submit"' + (CO.busy ? " disabled" : "") + ">" + (mail ? "Envoyer" : "Dire") + "</button></div></form>") +
+      '<form class="co-comp" id="co-form"><textarea id="co-in" data-keep rows="' + (mail ? 6 : 2) + '" placeholder="' + (mail ? (started ? "Ta réponse…" : "Objet et message : Bonjour Monsieur " + esc(CO.p.nom) + ",") : "Ce que tu lui dis…") + '"' + (CO.busy ? " disabled" : "") + '>' + esc(CO.draft || "") + '</textarea><div class="co-bar"><button class="ghost" type="button" id="co-hint"' + (CO.busy ? " disabled" : "") + '>Coup de pouce</button><label class="check"><input type="checkbox" id="co-think"' + (CO.think ? " checked" : "") + "> Voir ce qu'il pense</label><span class=\"sp\"></span><button class=\"ghost\" type=\"button\" id=\"co-stop\"" + (CO.busy ? " disabled" : "") + ">" + (CO.hist.some((m) => m.who === "moi") ? "Terminer et débriefer" : "Abandonner") + '</button><button class="primary" type="submit"' + (CO.busy ? " disabled" : "") + ">" + (mail ? "Envoyer" : "Dire") + "</button></div></form>") +
     (CO.busy && !started ? '<p class="hint">' + (mail ? "" : "Il arrive…") + "</p>" : "") +
     (CO.deb ? '<p class="co-wait">Ton coach relit tout l\'échange et prépare ton débrief…</p>' : "") +
     "</div>";
@@ -9163,11 +9207,12 @@ function coPaint() {
   const f = $("#co-form");
   if (f) {
     f.addEventListener("submit", (e) => { e.preventDefault(); coSend(); });
+    $("#co-in").addEventListener("input", (e) => { CO.draft = e.target.value; coSave(); });
     $("#co-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey || (!mail && !e.shiftKey))) { e.preventDefault(); coSend(); } });
     $("#co-hint").addEventListener("click", coHint);
     $("#co-think").addEventListener("change", (e) => { CO.think = e.target.checked; coPaint(); });
     $("#co-stop").addEventListener("click", coDebrief);
-    const u = $("#co-use"); if (u) u.addEventListener("click", () => { const t = $("#co-in"); t.value = coClean(CO.hint.exemple); CO.hint = null; t.focus(); });
+    const u = $("#co-use"); if (u) u.addEventListener("click", () => { const t = $("#co-in"); t.value = coClean(CO.hint.exemple); CO.draft = t.value; CO.hint = null; coSave(); t.focus(); });
   }
   const db = $("#co-deb"); if (db) db.addEventListener("click", coDebrief);
 }
@@ -9894,12 +9939,24 @@ button.item:active,.alert:active,.mt:active,.fcard:active,.exp:active,.xp:active
 })();
 </script>
 <script>
-/* Mise à jour automatique : si une version plus récente est en ligne, on la charge */
+/* Mise à jour automatique : si une version plus récente est en ligne, on la charge, mais jamais pendant que tu écris */
 (function () {
+  function typing() {
+    var els = document.querySelectorAll("textarea, input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=number], input[type=date], select");
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (e.type === "search" || e.closest("[hidden]")) continue;
+      if (e === document.activeElement && e.value) return true;
+      if (e.tagName === "SELECT") { for (var j = 0; j < e.options.length; j++) if (e.options[j].selected !== e.options[j].defaultSelected) return true; continue; }
+      if (e.value !== e.defaultValue) return true;
+    }
+    return false;
+  }
   function check() {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
       v = (v || "").trim();
       if (!v || v === window.OO_VERSION) return;
+      if (typing()) { setTimeout(check, 60000); return; }
       var k = "oo-rl-" + v;
       try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
       location.replace(location.pathname + "?" + (window.OO_DEMO ? "demo&" : "") + "v=" + encodeURIComponent(v) + location.hash);
