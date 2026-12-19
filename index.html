@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1712-2240"</script><script src="shim.js?v=1712-2240"></script>
+<script>window.OO_VERSION="1912-1545"</script><script src="shim.js?v=1912-1545"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -643,7 +643,7 @@ function render() {
   const a = document.activeElement, keep = {};
   v.querySelectorAll("[data-keep]").forEach((el) => keep[el.id] = el.value);
   const focusId = a && v.contains(a) && a.id ? a.id : null, selS = a && a.selectionStart, selE = a && a.selectionEnd;
-  ({ aujourdhui: renderToday, chiffres: renderChiffres, menu: renderMenu, prospection: renderProspection, carnet: renderContacts, rdv: renderRdv, devis: renderDevisList, accueil: renderDash, agenda: renderAgenda, clients: renderClients, prestations: renderPrestas, depenses: renderDepenses, tarifs: renderTarifs, compta: renderCompta, arr: renderArr, apporteurs: renderApporteurs, reels: renderReels, cartes: renderCartes, abos: renderAbos, applis: renderApplis, prestataires: renderPrestataires, mails: renderMails })[state.view](v);
+  ({ aujourdhui: renderToday, chiffres: renderChiffres, menu: renderMenu, prospection: renderProspection, carnet: renderContacts, rdv: renderRdv, devis: renderDevisList, accueil: renderDash, agenda: renderAgenda, clients: renderClients, prestations: renderPrestas, depenses: renderDepenses, tarifs: renderTarifs, compta: renderCompta, arr: renderArr, apporteurs: renderApporteurs, reels: renderReels, cartes: renderCartes, abos: renderAbos, applis: renderApplis, prestataires: renderPrestataires, mails: renderMails, entrainement: renderEntrainement })[state.view](v);
   decorateHub(v);
   Object.entries(keep).forEach(([id, val]) => {
     const el = document.getElementById(id);
@@ -3072,7 +3072,7 @@ async function initNotionOld() {
 const NP_COLL = { communes: "prospects_communes", pros: "prospects_pros" };
 const NP_TYPES = ["Hôtel", "Chambres d hôtes / gîte", "Restaurant", "Entreprise / PME", "Club sportif", "Autre"];
 function ntRow(r, kind) {
-  const o = { kind, id: r.id, url: "", nom: r.nom || "", email: r.email || "", tel: r.tel || "", statut: r.statut || "À contacter", notes: r.notes || "", relance: r.relance || "", premier: r.premier || "", valide: !!r.valide, brouillon: r.brouillon || "", fil: r.fil || "", source: r.source || "", accroche: r.accroche || "", rdv_fixe: !!r.rdv_fixe, texte: r.texte || "", objet: r.objet || "" };
+  const o = { kind, id: r.id, url: "", nom: r.nom || "", email: r.email || "", tel: r.tel || "", statut: r.statut || "À contacter", notes: r.notes || "", relance: r.relance || "", premier: r.premier || "", valide: !!r.valide, brouillon: r.brouillon || "", fil: r.fil || "", source: r.source || "", accroche: r.accroche || "", rdv_fixe: !!r.rdv_fixe, texte: r.texte || "", objet: r.objet || "", prev: r.prev || "", reel: r.reel || "" };
   if (kind === "communes") Object.assign(o, { structure: "Mairie de " + o.nom, categorie: "Commune", ville: o.nom, cp: r.cp || "", insee: r.insee || "", interco: r.interco || "", pop: N(r.pop), prio: r.prio || "" });
   else Object.assign(o, { structure: o.nom, categorie: r.categorie || "Autre", ville: r.ville || "", site: r.site || "", cp: r.cp || "", adresse: r.adresse || "", secteur: r.secteur || "", effectif: r.effectif || "", ca: r.ca || "", caAnnee: r.caAnnee || "", siren: r.siren || "", creation: r.creation || "", dirigeant: r.dirigeant || "", fonction: r.fonction || "", linkedin: r.linkedin || "", contacts: Array.isArray(r.contacts) ? r.contacts : [] });
   return o;
@@ -3224,7 +3224,7 @@ function renderProspection(v) {
   const pendHtml = pend.length ? '<details class="np-grp np-pend" data-npg="__pend"'.concat(npOpen("__pend", true) ? " open" : "", '><summary><span class="np-gt">Brouillons à valider</span><span class="np-gc">').concat(pend.length, '</span><span class="np-gn">').concat(esc(pend.slice(0, 3).map((r) => r.nom).join(", ")), pend.length > 3 ? "…" : "", '</span></summary><p class="hint">Préparés par ton agent. Rien ne part sans ton accord : relis, modifie si besoin, puis envoie.</p><div class="alerts">').concat(pend.slice(0, npLim("__pend", 8)).map((r) => '<div class="alert info"><span class="ic">'.concat(r.statut === "Relance à valider" ? "Relance" : r.kind === "communes" ? "Commune" : "Pro", '</span><span class="tx">').concat(esc(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), "<small>").concat(esc(r.email || "")).concat(r.accroche ? " · " + esc(r.accroche.split(/ Source ?:/i)[0].slice(0, 110)) : "", '</small></span><span class="tools"><button class="primary" type="button" data-dr="').concat(esc(r.id), '">Relire</button></span></div>')).join(""), "</div>", pend.length > npLim("__pend", 8) ? '<button class="ghost np-more" type="button" data-npm="__pend">Voir les '.concat(pend.length - npLim("__pend", 8), " autres</button>") : "", "</details>") : "";
   const chip = (k, val, lab) => '<button class="chip" type="button" data-nf="'.concat(k, '" data-nv="').concat(esc(val), '" aria-pressed="').concat((state[k] || "") === val, '">').concat(lab, "</button>");
   const types = [...new Set(nt.pros.map((r) => r.categorie))];
-  v.innerHTML = '\n    <div class="head"><div><h1>Prospection</h1><p class="sub">Mis à jour en direct'.concat("", ". Ton agent ajoute 5 prospects par jour.").concat(nt.err ? " " + esc(nt.err) : "", '</p></div><span class="tools"><button class="ghost" type="button" id="nt-agent">Modèles des mails</button><button class="ghost" type="button" id="nt-new">Nouveau prospect</button></span></div>\n    ').concat(pendHtml, '\n    <div class="tools"><button class="chip" type="button" data-ntab="pros" aria-pressed="').concat(tab === "pros", '">Prospects pros · ').concat(nt.pros.length, '</button><button class="chip" type="button" data-ntab="communes" aria-pressed="').concat(tab === "communes", '">Communes · ').concat(nt.communes.length, "</button></div>\n    ").concat(kp).concat(prioBars, '\n    <div class="tools"><input class="search" id="n-search" data-keep type="search" placeholder="').concat(tab === "communes" ? "Commune, code postal, intercommunalité…" : "Établissement, ville…", '" value="').concat(esc(state.nsearch || ""), '"></div>\n    <div class="tools">').concat(chip("nst", "", "Tous")).concat(chip("nst", "À valider", "À valider")).concat(chip("nst", "À contacter", "À contacter")).concat(chip("nst", "__due", "Relances à faire")).concat(chip("nst", "__mail", "Avec email")).concat(chip("nst", "A répondu", "Ont répondu"), "</div>\n    ").concat(tab === "communes" ? '<div class="tools">'.concat(chip("nprio", "", "Toutes priorités")).concat(NP_PRIO.map((p) => chip("nprio", p, p.split(" ")[0] + " · " + p.split(" ").slice(1).join(" "))).join(""), "</div>") : types.length > 1 ? '<div class="tools">'.concat(chip("ntype", "", "Tous types")).concat(types.map((x) => chip("ntype", x, x)).join(""), "</div>") : "", "\n    ").concat(!base_.length ? '<div class="empty"><p class="q">'.concat(tab === "pros" ? "Pas encore de prospect" : "Aucune commune", "</p><p>").concat(tab === "pros" ? "Ton agent ajoute 5 établissements chaque jour ouvré : ils apparaîtront ici automatiquement. Tu peux aussi en ajouter un avec Nouveau prospect." : "La base des communes est vide.", "</p></div>") : list.length ? npGrouped(list, tab, due, st) : '<p class="hint">Aucun résultat avec ces filtres.</p>');
+  v.innerHTML = '\n    <div class="head"><div><h1>Prospection</h1><p class="sub">Mis à jour en direct'.concat("", ". Ton agent ajoute 5 prospects par jour.").concat(nt.err ? " " + esc(nt.err) : "", '</p></div><span class="tools"><button class="ghost" type="button" id="nt-agent">Modèles des mails</button><button class="ghost" type="button" id="nt-new">Nouveau prospect</button></span></div>\n    ').concat(pendHtml, '\n    <div class="tools"><button class="chip" type="button" data-ntab="pros" aria-pressed="').concat(tab === "pros", '">Prospects pros · ').concat(nt.pros.length, '</button><button class="chip" type="button" data-ntab="communes" aria-pressed="').concat(tab === "communes", '">Communes · ').concat(nt.communes.length, "</button></div>\n    ").concat(kp).concat(tab === "pros" ? pvPanel(nt.pros) : "").concat(prioBars, '\n    <div class="tools"><input class="search" id="n-search" data-keep type="search" placeholder="').concat(tab === "communes" ? "Commune, code postal, intercommunalité…" : "Établissement, ville…", '" value="').concat(esc(state.nsearch || ""), '"></div>\n    <div class="tools">').concat(chip("nst", "", "Tous")).concat(chip("nst", "À valider", "À valider")).concat(chip("nst", "À contacter", "À contacter")).concat(chip("nst", "__due", "Relances à faire")).concat(chip("nst", "__mail", "Avec email")).concat(chip("nst", "A répondu", "Ont répondu"), "</div>\n    ").concat(tab === "communes" ? '<div class="tools">'.concat(chip("nprio", "", "Toutes priorités")).concat(NP_PRIO.map((p) => chip("nprio", p, p.split(" ")[0] + " · " + p.split(" ").slice(1).join(" "))).join(""), "</div>") : types.length > 1 ? '<div class="tools">'.concat(chip("ntype", "", "Tous types")).concat(types.map((x) => chip("ntype", x, x)).join(""), "</div>") : "", "\n    ").concat(!base_.length ? '<div class="empty"><p class="q">'.concat(tab === "pros" ? "Pas encore de prospect" : "Aucune commune", "</p><p>").concat(tab === "pros" ? "Ton agent ajoute 5 établissements chaque jour ouvré : ils apparaîtront ici automatiquement. Tu peux aussi en ajouter un avec Nouveau prospect." : "La base des communes est vide.", "</p></div>") : list.length ? npGrouped(list, tab, due, st) : '<p class="hint">Aucun résultat avec ces filtres.</p>');
   $("#nt-agent").addEventListener("click", () => agentForm());
   $("#nt-new").addEventListener("click", () => prospectForm());
   v.querySelectorAll("[data-ntab]").forEach((b) => b.addEventListener("click", () => {
@@ -3260,8 +3260,9 @@ function ntSheet(r) {
   var _a;
   if (!r) return;
   const back = () => ntSheet(ntAll().find((x) => x.id === r.id) || r);
-  openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(npEntInfo(r)).concat(r.tel && r.categorie !== "Entreprise" ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site && r.categorie !== "Entreprise" ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
+  openSheet("".concat(head(r.kind === "communes" ? "Mairie de " + r.nom : r.nom), '\n    <div class="cinfo">\n      <div><span class="k">').concat(esc(r.kind === "communes" ? [r.prio, r.interco, r.cp, r.pop ? r.pop.toLocaleString("fr-FR") + " habitants" : ""].filter(Boolean).join(" · ") : [r.categorie, r.ville].filter(Boolean).join(" · ")), "</span></div>\n      ").concat(npEntInfo(r)).concat(r.tel && r.categorie !== "Entreprise" ? '<div><span class="k">Téléphone </span><span class="sel">'.concat(esc(r.tel), "</span></div>") : "", "\n      ").concat(r.site && r.categorie !== "Entreprise" ? '<div><a href="'.concat(esc(r.site), '" target="_blank" rel="noopener">').concat(esc(r.site), "</a></div>") : "", "\n      ").concat(r.premier ? '<div><span class="k">1er mail </span>'.concat(fdate(r.premier), "</div>") : "", "\n      ").concat(r.brouillon ? '<div><button class="primary" type="button" id="np-dr">Relire le brouillon de l\'agent</button></div>' : "", "\n      ").concat(r.accroche ? '<div class="hook"><b>Accroche</b>'.concat(esc(r.accroche), "</div>") : "", "\n      ").concat(r.fil ? '<div><a href="'.concat(esc(r.fil), '" target="_blank" rel="noopener">Ouvrir le fil dans Gmail</a></div>') : "", "\n    </div>\n    ").concat(pvBlock(r)).concat(mailHistory({ contactId: r.id }), '\n    <form id="f-np" novalidate>\n      <div class="row2"><label>Statut<select id="np-st">').concat(opts(NP_ST, r.statut), '</select></label><label>Date de relance<input id="np-rel" type="date" value="').concat(esc(r.relance), '"></label></div>\n      <label>').concat(r.kind === "communes" ? "Email de la mairie" : "Email", '<input id="np-mail" type="email" value="').concat(esc(r.email), '" placeholder="Trouvé sur le site, à compléter"></label>\n      ').concat(r.statut === "À valider" || r.statut === "Relance à valider" || r.statut === "Réponse à valider" ? '<label class="check"><input id="np-val" type="checkbox" '.concat(r.valide ? "checked" : "", "> Envoi validé : l'agent peut envoyer son brouillon</label>") : "", '\n      <label>Notes<textarea id="np-notes">').concat(esc(r.notes), '</textarea></label>\n      <div class="dv-exp">').concat(r.email ? '<button class="primary" type="button" id="np-mail-btn">Envoyer un email</button>' : "", '<button class="ghost" type="button" id="np-ech">Noter un échange</button><button class="ghost" type="button" id="np-rdv">Planifier un RDV</button>').concat(ntConvBtn(r), r.kind === "pros" ? '<button class="ghost" type="button" id="np-edit">Modifier la fiche</button>' : "", '</div>\n      <div class="actions"><span class="hint">Les modifications sont enregistrées dans ton appli.</span><button class="primary" type="submit">Enregistrer</button></div>\n    </form>'));
   if (r.kind === "pros") cqMount("prospect", r);
+  pvMount(r);
   const drb = $("#np-dr");
   if (drb) drb.addEventListener("click", () => draftSheet(r));
   carnetBtn($("#f-np"), r.kind === "communes" ? { nom: r.contact || "", structure: "Mairie de " + r.nom, tel: r.tel || "", email: r.email || "", ville: r.nom, categorie: "Commune", source: "Prospection", notes: r.notes || "" } : { nom: r.dirigeant || r.contact || "", fonction: r.fonction || "", structure: r.nom, tel: r.tel || "", email: r.email || "", ville: r.ville || "", adresse: r.adresse || "", site: r.site || "", categorie: r.categorie === "Entreprise" ? "Entreprise" : r.categorie || "", source: "Prospection", notes: r.notes || "" });
@@ -8929,6 +8930,242 @@ function bindAnnex(t) {
 })();
 
 
+/* ===== Entraînement à la prospection : un patron fictif joué par l'IA (fonction serveur « coach »), puis un débrief.
+   Et les prévisions : avant de contacter un prospect, Bryan note ce qu'il pense qu'il va se passer, puis ce qui s'est vraiment passé. ===== */
+VIEWS.push("entrainement");
+(function () { const h = HUBS.find((x) => x.k === "clients") || HUBS.find((x) => x.k === "personnes"); if (h && !h.v.includes("entrainement")) { const i = h.v.indexOf("prospection"); h.v.splice(i < 0 ? h.v.length : i + 1, 0, "entrainement"); } })();
+SUBL.entrainement = "Entraînement";
+SK_IC.entrainement = '<path d="M4 15.5c0-4.7 3.6-8.5 8-8.5s8 3.8 8 8.5"/><path d="M12 15.5l3.5-4"/><circle cx="12" cy="15.5" r="1.4"/><path d="M4 19h16"/>';
+state.loaded.entrainements = false;
+state.entrainements = [];
+
+const PV_PREV = [["pas", "Pas intéressé", 0], ["cher", "Trop cher", 0], ["tard", "Pas le moment", 1], ["peut", "Peut être", 2], ["oui", "Intéressé", 3]];
+const PV_REEL = [["silence", "Pas de réponse", null], ["non", "Non", 0], ["tard", "Pas maintenant", 1], ["curieux", "Curieux", 2], ["rdv", "RDV", 3], ["signe", "Signé", 4]];
+const pvReel = (r) => r.reel || (r.statut === "RDV pris" ? "rdv" : r.statut === "Pas intéressé" ? "non" : "");
+const pvScore = (list, k) => { const x = list.find((y) => y[0] === k); return x ? x[2] : null; };
+function pvStats(rows) {
+  const out = { avec: 0, mieux: 0, pareil: 0, pire: 0, silence: 0, attente: 0 };
+  rows.forEach((r) => {
+    if (!r.prev) return;
+    out.avec++;
+    const re = pvReel(r);
+    if (!re) { out.attente++; return; }
+    if (re === "silence") { out.silence++; return; }
+    const a = pvScore(PV_PREV, r.prev), b = pvScore(PV_REEL, re);
+    if (b > a) out.mieux++; else if (b === a) out.pareil++; else out.pire++;
+  });
+  out.compares = out.mieux + out.pareil + out.pire;
+  return out;
+}
+function pvPanel(rows, compact) {
+  const s = pvStats(rows);
+  if (!s.avec) return compact ? "" : '<section class="panel pv-panel"><h2>Tes prévisions face à la réalité</h2><p class="hint">Avant de contacter un prospect, ouvre sa fiche et note ce que tu penses qu\'il va se passer. Après, note ce qui s\'est vraiment passé. Au fil des semaines, tu verras noir sur blanc si ta petite voix a raison.</p></section>';
+  const pct = s.compares ? Math.round((s.mieux / s.compares) * 100) : 0;
+  const bar = (n, cls, l) => s.compares ? '<div class="pv-row"><span>' + l + '</span><span class="pv-track"><i class="' + cls + '" style="width:' + Math.round((n / s.compares) * 100) + '%"></i></span><b>' + n + "</b></div>" : "";
+  return '<section class="panel pv-panel"><h2>Tes prévisions face à la réalité</h2>' +
+    (s.compares ? '<p class="pv-big"><b>' + pct + " %</b> des fois, la réalité a été meilleure que ce que tu avais prévu.</p>" + bar(s.mieux, "good", "Mieux que prévu") + bar(s.pareil, "mid", "Comme prévu") + bar(s.pire, "bad", "Moins bien que prévu") : '<p class="hint">' + plural(s.avec, "prévision") + " notée" + (s.avec > 1 ? "s" : "") + " : dès que tu sauras comment ça s'est passé, note le sur la fiche pour voir la comparaison.</p>") +
+    '<p class="hint">' + [s.attente ? s.attente + " en attente du résultat" : "", s.silence ? s.silence + " sans réponse, ce qui n'est pas un non : une relance suffit souvent" : ""].filter(Boolean).join(" · ") + "</p></section>";
+}
+function pvBlock(r) {
+  const chips = (k, list) => list.map((x) => '<button type="button" class="chip" data-pv="' + k + '" data-pvv="' + x[0] + '" aria-pressed="' + ((k === "prev" ? r.prev : pvReel(r)) === x[0]) + '">' + x[1] + "</button>").join("");
+  return '<div class="pv-box"><div><span class="k">Ma prévision avant de le contacter</span><div class="tools">' + chips("prev", PV_PREV) + '</div></div><div><span class="k">Ce qui s\'est vraiment passé</span><div class="tools">' + chips("reel", PV_REEL) + '</div></div><button class="ghost" type="button" id="pv-train">M\'entraîner sur ce prospect avant</button></div>';
+}
+function pvMount(r) {
+  const box = document.querySelector("#sheet-body .pv-box");
+  if (!box) return;
+  box.querySelectorAll("[data-pv]").forEach((b) => b.addEventListener("click", async () => {
+    const k = b.dataset.pv, cur = k === "prev" ? r.prev : r.reel, v = cur === b.dataset.pvv ? "" : b.dataset.pvv;
+    if (await ntUpdate(r, {}, { [k]: v })) {
+      box.querySelectorAll('[data-pv="' + k + '"]').forEach((y) => y.setAttribute("aria-pressed", String((k === "prev" ? r.prev : pvReel(r)) === y.dataset.pvv)));
+      toast(k === "prev" ? (v ? "Prévision notée. Maintenant, vas y : on verra si ta petite voix avait raison." : "Prévision retirée") : v ? "Résultat noté" : "Résultat retiré");
+    }
+  }));
+  $("#pv-train").addEventListener("click", () => { closeSheet(); coStartFrom(r); });
+}
+
+/* ---------- Simulateur ---------- */
+const CO = { p: null, canal: "mail", hist: [], interet: 50, fin: null, busy: false, think: false, hint: null, debrief: null, set: { canal: "mail", cible: "entreprise", caractere: "", difficulte: "" }, from: null, saved: null, view: null };
+const CO_CARAC = [["", "Surprise"], ["bienveillant", "Bienveillant"], ["presse", "Pressé"], ["sceptique", "Sceptique"], ["ferme", "Fermé"], ["piquant", "Piquant"], ["radin", "Radin"], ["pas_decideur", "Pas décideur"]];
+const CO_CANAL = [["mail", "Par mail"], ["tel", "Au téléphone"], ["terrain", "Sur le terrain"]];
+const CO_CIBLE = [["entreprise", "Une entreprise"], ["club", "Un club"], ["commune", "Une commune"]];
+const coClean = (t) => String(t || "").replace(/\s[–—-]\s/g, ", ").replace(/(\S)[–—-](\S)/g, "$1 $2").replace(/[–—]/g, "");
+function coOffre() {
+  const f = (typeof OX_FORMULES !== "undefined" ? OX_FORMULES : []).filter((x) => x.m).map((x) => x.k + " " + x.m + " € par mois (" + x.l + ", " + (x.r || "").toLowerCase() + ")").join(" ; ");
+  return "Only One Expériences pour les professionnels : une conciergerie d'entreprise par abonnement, avec une permanence dans les locaux, une conciergerie du quotidien pour les salariés (réservations, cadeaux, sorties, démarches), le service du dirigeant (cadeaux clients, invitations), le salarié du mois avec une expérience offerte, et un bilan mensuel. Formules avec engagement 12 mois : " + (f || "Proximité 250 €, Essentiel 590 €, Privilège 1 290 € par mois") + ". Offre fondatrice possible pour les premières entreprises : tarif réduit et premier mois d'essai sans engagement. Aussi des prestations ponctuelles : soirées d'équipe, séminaires, cadeaux d'affaires, cartes cadeaux. Pour les clubs : un pack annuel (sponsors, bénévoles, événements). Pour les communes : une convention cadre offerte, puis des missions sur devis. Bryan travaille seul avec un réseau de partenaires locaux en Alsace.";
+}
+async function coCall(body) {
+  if (window.OO_DEMO && !window.OO_SB) throw new Error("demo");
+  const r = await window.OO_SB.functions.invoke("coach", { body: { offre: coOffre(), ...body } });
+  if (r.error || !r.data || r.data.error) {
+    let code = r.data && r.data.error;
+    try { if (!code && r.error && r.error.context && r.error.context.json) code = (await r.error.context.json()).error; } catch (e) {}
+    throw new Error(code || "ia");
+  }
+  return r.data;
+}
+const coErr = (e) => ({ cle_absente: "La clé de l'IA n'est pas configurée sur le serveur", limite: "L'IA est très sollicitée, réessaie dans une minute", acces: "Connecte toi à ton appli pour t'entraîner", demo: "Pas disponible en mode démo" })[e && e.message] || "L'IA n'a pas répondu, réessaie";
+
+async function coStart() {
+  if (CO.busy) return;
+  CO.busy = true; coPaint();
+  try {
+    const d = await coCall({ action: "start", cible: CO.set.cible, caractere: CO.set.caractere, difficulte: CO.set.difficulte });
+    const p = d.persona;
+    if (CO.from) {
+      const r = CO.from;
+      Object.assign(p, { structure: r.nom || p.structure, ville: r.ville || p.ville, activite: r.secteur || (r.categorie && r.categorie !== "Entreprise" ? r.categorie : p.activite), effectif: parseInt(r.effectif, 10) || p.effectif });
+      if (r.dirigeant) { const parts = String(r.dirigeant).trim().split(/\s+/); p.prenom = parts[0] || p.prenom; p.nom = parts.slice(1).join(" ") || p.nom; }
+      if (r.fonction) p.role = String(r.fonction).toLowerCase();
+    }
+    Object.assign(CO, { p, canal: CO.set.canal, hist: [], interet: Math.max(5, 60 - p.difficulte * 10), fin: null, hint: null, debrief: null, saved: null, view: null });
+    if (CO.canal !== "mail") await coReply();
+  } catch (e) { toast(coErr(e)); }
+  CO.busy = false; coPaint();
+  setTimeout(() => { const t = $("#co-in"); if (t) t.focus(); }, 60);
+}
+function coStartFrom(r) {
+  CO.from = r;
+  CO.set.cible = r.kind === "communes" ? "commune" : r.categorie === "Club sportif" ? "club" : "entreprise";
+  CO.p = null; CO.debrief = null; CO.view = null;
+  if (location.hash === "#entrainement") render(); else location.hash = "entrainement";
+}
+async function coReply() {
+  const d = await coCall({ action: "reply", persona: CO.p, canal: CO.canal, hist: CO.hist });
+  CO.hist.push({ who: "lui", t: coClean(d.reponse), pensee: coClean(d.pensee), interet: d.interet });
+  CO.interet = d.interet;
+  if (d.fin) CO.fin = d.fin;
+}
+async function coSend() {
+  const ta = $("#co-in");
+  const t = ta && ta.value.trim();
+  if (!t || CO.busy || CO.fin) return;
+  CO.hist.push({ who: "moi", t });
+  CO.hint = null;
+  ta.value = "";
+  CO.busy = true; coPaint();
+  try {
+    if (CO.canal === "mail" && CO.p.silence && !CO.hist.some((m) => m.who === "lui")) {
+      CO.p.silence = false;
+      await new Promise((ok) => setTimeout(ok, 900));
+      CO.hist.push({ who: "note", t: "Huit jours plus tard : toujours pas de réponse. C'est le cas le plus fréquent, et ça ne veut pas dire non. Écris ta relance." });
+    } else await coReply();
+  } catch (e) { CO.hist.pop(); ta && (ta.value = t); toast(coErr(e)); }
+  CO.busy = false; coPaint();
+  const box = $("#co-chat"); if (box) box.scrollTop = box.scrollHeight;
+  const t2 = $("#co-in"); if (t2) t2.focus();
+}
+async function coHint() {
+  if (CO.busy) return;
+  CO.busy = true; coPaint();
+  try { CO.hint = await coCall({ action: "hint", persona: CO.p, canal: CO.canal, hist: CO.hist }); } catch (e) { toast(coErr(e)); }
+  CO.busy = false; coPaint();
+}
+async function coDebrief() {
+  if (CO.busy) return;
+  if (!CO.hist.some((m) => m.who === "moi")) { CO.p = null; coPaint(); return; }
+  CO.busy = true; CO.deb = true; coPaint();
+  try {
+    const d = await coCall({ action: "debrief", persona: CO.p, canal: CO.canal, hist: CO.hist, issue: CO.fin === "rdv" ? "rendez vous obtenu" : CO.fin === "non" ? "le patron a mis fin à l'échange" : "arrêté par Bryan en cours de route" });
+    CO.debrief = d.debrief || {};
+    const doc = { date: new Date().toISOString(), canal: CO.canal, cible: CO.p.cible, persona: CO.p, hist: CO.hist.map(({ who, t, pensee, interet }) => ({ who, t, pensee: pensee || "", interet: interet == null ? null : interet })), fin: CO.fin || "", interet: CO.interet, debrief: CO.debrief, prospectId: CO.from ? CO.from.id : "" };
+    try { const ref = await base.collection("entrainements").add(doc); CO.saved = ref && ref.id; } catch (e) {}
+  } catch (e) { toast(coErr(e)); }
+  CO.busy = false; CO.deb = false; coPaint();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderEntrainement(v) {
+  v.innerHTML = '<div id="co"></div>';
+  coPaint();
+}
+const coName = (p) => p.prenom + " " + p.nom;
+function coPersonaCard(p, canal, reveal) {
+  const known = reveal || CO.set.caractere;
+  return '<div class="co-who"><span class="co-av">' + esc((p.prenom[0] || "") + (p.nom[0] || "")) + '</span><div><b>' + esc(coName(p)) + "</b><small>" + esc([p.role, p.structure, p.ville, p.effectif ? p.effectif + " salariés" : ""].filter(Boolean).join(" · ")) + '</small><small class="co-tags">' + esc((CO_CANAL.find((x) => x[0] === canal) || [, ""])[1]) + " · Difficulté " + (reveal || CO.set.difficulte ? p.difficulte + " sur 5" : "surprise") + " · Caractère " + esc(known ? (CO_CARAC.find((x) => x[0] === p.caractere) || [, ""])[1].toLowerCase() : "surprise") + "</small></div></div>";
+}
+function coGauge(n) {
+  const c = n >= 65 ? "good" : n >= 35 ? "mid" : "bad";
+  return '<div class="co-gauge"><span>Intérêt</span><span class="co-track"><i class="' + c + '" style="width:' + Math.max(3, n) + '%"></i></span><b>' + n + "</b></div>";
+}
+function coBubbles(hist, think, p) {
+  return hist.map((m) => m.who === "note" ? '<p class="co-note">' + esc(m.t) + "</p>" : '<div class="co-b ' + (m.who === "moi" ? "me" : "him") + '"><div class="co-t">' + esc(m.t).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>") + "</div>" + (m.who === "lui" && think && m.pensee ? '<div class="co-think">Ce qu\'il pense : ' + esc(m.pensee) + "</div>" : "") + "</div>").join("");
+}
+function coDebriefHtml(d, p, fin) {
+  const L = (a) => (Array.isArray(a) ? a : []).map((x) => "<li>" + esc(coClean(x)) + "</li>").join("");
+  const note = Math.max(0, Math.min(10, Math.round(Number(d.note) || 0)));
+  return '<section class="panel co-deb"><div class="co-score"><b>' + note + '</b><span>sur 10</span></div><div><p class="co-issue ' + (fin === "rdv" ? "good" : fin === "non" ? "bad" : "") + '">' + (fin === "rdv" ? "Rendez vous obtenu" : fin === "non" ? "Il a dit non. Tu viens de l'encaisser, et tu es toujours là." : "Session arrêtée en route") + "</p><h2>" + esc(coClean(d.titre || "Débrief")) + "</h2></div></section>" +
+    '<div class="co-cols"><section class="panel"><h2>Ce qui a marché</h2><ul class="co-list good">' + L(d.forces) + '</ul></section><section class="panel"><h2>À travailler</h2><ul class="co-list">' + L(d.progres) + "</ul></section></div>" +
+    ((d.objections || []).length ? '<section class="panel"><h2>Les objections, et comment les retourner</h2>' + d.objections.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »</p><p><span class="k">Ta réponse</span>' + esc(coClean(o.ta_reponse)) + '</p><p class="better"><span class="k">Plus fort</span>' + esc(coClean(o.mieux)) + "</p></div>").join("") + "</section>" : "") +
+    (d.phrase ? '<section class="panel co-phrase"><span class="k">À retenir pour le vrai terrain</span><p>' + esc(coClean(d.phrase)) + "</p></section>" : "") +
+    '<details class="panel co-reveal"><summary>Ce qu\'il fallait trouver</summary><p><span class="k">Son vrai déclencheur</span>' + esc(p.levier) + '</p><p><span class="k">Son caractère</span>' + esc(p.carac) + '</p><p><span class="k">Ses objections prévues</span>' + esc(p.objections.join(" · ")) + "</p></details>";
+}
+function coSetup() {
+  const chip = (k, list) => list.map((x) => '<button class="chip" type="button" data-cos="' + k + '" data-cov="' + x[0] + '" aria-pressed="' + (String(CO.set[k]) === String(x[0])) + '">' + x[1] + "</button>").join("");
+  const S = state.entrainements || [];
+  const rdv = S.filter((s) => s.fin === "rdv").length, non = S.filter((s) => s.fin === "non").length, notes = S.map((s) => Number(s.debrief && s.debrief.note)).filter((n) => !isNaN(n));
+  const moy = notes.length ? (notes.reduce((a, b) => a + b, 0) / notes.length).toFixed(1).replace(".", ",") : "0";
+  const last = [...S].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 12);
+  return '<div class="head"><div><h1>Entraînement</h1><p class="sub">Un patron fictif, joué par l\'IA, plus ou moins agréable. Personne n\'est vexé, rien ne part : rate autant que tu veux, c\'est fait pour.</p></div></div>' +
+    (CO.from ? '<div class="alert info"><span class="ic">Prospect</span><span class="tx">Tu t\'entraînes sur ' + esc(CO.from.nom) + "<small>Le patron reprend son nom, sa ville et son activité. Son caractère reste une surprise.</small></span><button class=\"ghost\" type=\"button\" id=\"co-nofrom\">Patron au hasard</button></div>" : "") +
+    '<section class="panel co-setup"><div><span class="k">Comment tu l\'abordes</span><div class="tools">' + chip("canal", CO_CANAL) + "</div></div>" +
+    (CO.from ? "" : '<div><span class="k">Qui tu prospectes</span><div class="tools">' + chip("cible", CO_CIBLE) + "</div></div>") +
+    '<div><span class="k">Son caractère</span><div class="tools">' + chip("caractere", CO_CARAC) + '</div></div><div><span class="k">Difficulté</span><div class="tools">' + chip("difficulte", [["", "Surprise"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]]) + '</div></div><div class="actions"><span class="hint">Chaque patron est tiré au hasard : objections, humeur, et un vrai besoin caché qu\'il ne dira que si tu poses les bonnes questions.</span><button class="primary" type="button" id="co-go"' + (CO.busy ? " disabled" : "") + ">" + (CO.busy ? "Le patron arrive…" : "Rencontrer un patron") + "</button></div></section>" +
+    (S.length ? '<section class="kpis"><div class="kpi lead"><div class="l">Entraînements</div><div class="v">' + S.length + '</div><div class="s">chaque essai compte</div></div><div class="kpi"><div class="l">Non encaissés</div><div class="v">' + non + '</div><div class="s">et tu es toujours là</div></div><div class="kpi"><div class="l">Rendez vous obtenus</div><div class="v">' + rdv + '</div><div class="s">' + (S.length ? Math.round((rdv / S.length) * 100) : 0) + ' % des sessions</div></div><div class="kpi"><div class="l">Note moyenne</div><div class="v">' + moy + '</div><div class="s">sur 10</div></div></section>' : "") +
+    pvPanel(nt && nt.pros ? nt.pros : [], true) +
+    (last.length ? '<section><h2 class="co-h2">Tes dernières sessions</h2><div class="list">' + last.map((s) => '<button class="item" type="button" data-cohist="' + esc(s.id) + '"><span class="t">' + esc(s.persona ? coName(s.persona) + " · " + s.persona.structure : "Session") + '</span><span class="b"><span class="pill ' + (s.fin === "rdv" ? "st-paid" : s.fin === "non" ? "st-lost" : "st-devis") + '">' + (s.fin === "rdv" ? "RDV" : s.fin === "non" ? "Non" : "Arrêtée") + '</span></span><span class="m">' + esc([fdate(String(s.date).slice(0, 10)), (CO_CANAL.find((x) => x[0] === s.canal) || [, ""])[1], s.debrief && s.debrief.note != null ? s.debrief.note + " sur 10" : ""].filter(Boolean).join(" · ")) + "</span></button>").join("") + "</div></section>" : "");
+}
+function coPaint() {
+  const root = $("#co");
+  if (!root || state.view !== "entrainement") return;
+  if (CO.view) {
+    const s = CO.view;
+    root.innerHTML = '<div class="head"><div><h1>Session du ' + esc(fdate(String(s.date).slice(0, 10))) + '</h1><p class="sub">Relis l\'échange et le débrief.</p></div><span class="tools"><button class="ghost" type="button" id="co-back">Retour</button><button class="ghost danger" type="button" id="co-del">Supprimer</button></span></div>' + '<section class="panel">' + coPersonaCard(s.persona, s.canal, true) + "</section>" + (s.debrief ? coDebriefHtml(s.debrief, s.persona, s.fin) : "") + '<section class="panel"><h2>L\'échange</h2><div class="co-chat static">' + coBubbles(s.hist || [], true, s.persona) + "</div></section>";
+    $("#co-back").addEventListener("click", () => { CO.view = null; coPaint(); });
+    $("#co-del").addEventListener("click", async (e) => {
+      const b = e.currentTarget;
+      if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Confirmer la suppression"; return; }
+      try { await base.collection("entrainements").doc(s.id).delete(); CO.view = null; toast("Session supprimée"); coPaint(); } catch (err) { toast(errMsg(err)); }
+    });
+    return;
+  }
+  if (!CO.p) {
+    root.innerHTML = coSetup();
+    root.querySelectorAll("[data-cos]").forEach((b) => b.addEventListener("click", () => { CO.set[b.dataset.cos] = b.dataset.cov; coPaint(); }));
+    $("#co-go").addEventListener("click", coStart);
+    const nf = $("#co-nofrom"); if (nf) nf.addEventListener("click", () => { CO.from = null; coPaint(); });
+    root.querySelectorAll("[data-cohist]").forEach((b) => b.addEventListener("click", () => { CO.view = (state.entrainements || []).find((x) => x.id === b.dataset.cohist); coPaint(); window.scrollTo({ top: 0 }); }));
+    return;
+  }
+  if (CO.debrief) {
+    root.innerHTML = '<div class="head"><div><h1>Débrief</h1><p class="sub">Avec ' + esc(coName(CO.p)) + ", " + esc(CO.p.structure) + '.</p></div><span class="tools"><button class="primary" type="button" id="co-again">Un autre patron</button><button class="ghost" type="button" id="co-same">Retenter le même</button></span></div>' + coDebriefHtml(CO.debrief, CO.p, CO.fin) + '<section class="panel"><h2>L\'échange</h2><div class="co-chat static">' + coBubbles(CO.hist, true, CO.p) + "</div></section>";
+    $("#co-again").addEventListener("click", () => { CO.p = null; CO.debrief = null; coStart(); });
+    $("#co-same").addEventListener("click", async () => { const p = CO.p; p.silence = false; Object.assign(CO, { hist: [], fin: null, hint: null, debrief: null, interet: Math.max(5, 60 - p.difficulte * 10) }); if (CO.canal !== "mail") { CO.busy = true; coPaint(); try { await coReply(); } catch (e) { toast(coErr(e)); } CO.busy = false; } coPaint(); });
+    return;
+  }
+  const mail = CO.canal === "mail", started = CO.hist.length > 0;
+  root.innerHTML = '<div class="co-live">' +
+    '<div class="co-top">' + coPersonaCard(CO.p, CO.canal) + coGauge(CO.interet) + "</div>" +
+    '<div class="co-chat" id="co-chat">' + (started ? "" : '<p class="co-note">' + (mail ? "Tu as trouvé son adresse. Écris lui ton premier mail, comme pour de vrai." : "…") + "</p>") + coBubbles(CO.hist, CO.think, CO.p) + (CO.busy && started ? '<div class="co-b him typing"><div class="co-t"><i></i><i></i><i></i></div></div>' : "") + "</div>" +
+    (CO.fin ? '<div class="co-end ' + CO.fin + '"><b>' + (CO.fin === "rdv" ? "Il a accepté un rendez vous." : "Il a mis fin à l'échange.") + "</b><span>" + (CO.fin === "rdv" ? "Bien joué. Regarde dans le débrief ce qui l'a fait basculer." : "C'est exactement pour ça qu'on s'entraîne : un non ici ne coûte rien, et le débrief te montre comment le retourner.") + '</span><button class="primary" type="button" id="co-deb">Voir le débrief</button></div>' :
+      (CO.hint ? '<div class="co-hint"><span class="k">Coup de pouce</span><p>' + esc(coClean(CO.hint.conseil)) + "</p>" + (CO.hint.exemple ? '<p class="ex">« ' + esc(coClean(CO.hint.exemple)) + ' »</p><button class="ghost" type="button" id="co-use">Partir de cette phrase</button>' : "") + "</div>" : "") +
+      '<form class="co-comp" id="co-form"><textarea id="co-in" rows="' + (mail ? 6 : 2) + '" placeholder="' + (mail ? (started ? "Ta réponse…" : "Objet et message : Bonjour Monsieur " + esc(CO.p.nom) + ",") : "Ce que tu lui dis…") + '"' + (CO.busy ? " disabled" : "") + '></textarea><div class="co-bar"><button class="ghost" type="button" id="co-hint"' + (CO.busy ? " disabled" : "") + '>Coup de pouce</button><label class="check"><input type="checkbox" id="co-think"' + (CO.think ? " checked" : "") + "> Voir ce qu'il pense</label><span class=\"sp\"></span><button class=\"ghost\" type=\"button\" id=\"co-stop\"" + (CO.busy ? " disabled" : "") + ">" + (CO.hist.some((m) => m.who === "moi") ? "Terminer et débriefer" : "Abandonner") + '</button><button class="primary" type="submit"' + (CO.busy ? " disabled" : "") + ">" + (mail ? "Envoyer" : "Dire") + "</button></div></form>") +
+    (CO.busy && !started ? '<p class="hint">' + (mail ? "" : "Il arrive…") + "</p>" : "") +
+    (CO.deb ? '<p class="co-wait">Ton coach relit tout l\'échange et prépare ton débrief…</p>' : "") +
+    "</div>";
+  const chat = $("#co-chat"); if (chat) chat.scrollTop = chat.scrollHeight;
+  const f = $("#co-form");
+  if (f) {
+    f.addEventListener("submit", (e) => { e.preventDefault(); coSend(); });
+    $("#co-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey || (!mail && !e.shiftKey))) { e.preventDefault(); coSend(); } });
+    $("#co-hint").addEventListener("click", coHint);
+    $("#co-think").addEventListener("change", (e) => { CO.think = e.target.checked; coPaint(); });
+    $("#co-stop").addEventListener("click", coDebrief);
+    const u = $("#co-use"); if (u) u.addEventListener("click", () => { const t = $("#co-in"); t.value = coClean(CO.hint.exemple); CO.hint = null; t.focus(); });
+  }
+  const db = $("#co-deb"); if (db) db.addEventListener("click", coDebrief);
+}
+
+
 (async () => {
   const h = location.hash.slice(1);
   setView(VIEWS.includes(h) && h !== "menu" ? h : "aujourdhui");
@@ -10492,6 +10729,51 @@ html.sk.futur .an-msvg .cm path{stroke:rgba(255,255,255,.08)}
 #fx-pill button{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
 @media (max-width:760px){#fx-pill{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:11.5px}}
 @media (prefers-reduced-motion:no-preference){html.sk.futur .panel,html.sk.futur .kpi,html.sk.futur .mx-row{transition:border-color .25s,box-shadow .25s,background .25s}}
+/* Entraînement et prévisions */
+.pv-box{display:grid;gap:12px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:var(--r-lg,12px);background:var(--surface2)}
+.pv-box .k,.co-setup .k,.co-hint .k,.co-phrase .k,.co-obj .k,.co-reveal .k{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.pv-box .tools,.co-setup .tools{flex-wrap:wrap;gap:6px}
+.pv-box #pv-train{justify-self:start}
+.pv-big{font-size:15px;margin:4px 0 12px}.pv-big b{font:600 26px/1 var(--serif);color:var(--gold);margin-right:4px}
+.pv-row{display:grid;grid-template-columns:140px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.pv-track,.co-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.pv-track i,.co-track i{display:block;height:100%;border-radius:99px;background:var(--gold-soft);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.pv-track i.good,.co-track i.good{background:var(--good)}.pv-track i.bad,.co-track i.bad{background:var(--bad)}.co-track i.mid{background:var(--gold-soft)}
+.co-setup{display:grid;gap:16px}.co-setup .actions{margin-top:4px}
+.co-h2{font-size:15px;margin:18px 0 8px}
+.co-live{display:grid;gap:12px;max-width:860px;margin:0 auto}
+.co-top{position:sticky;top:0;z-index:3;display:grid;gap:10px;padding:12px 14px;border-radius:var(--r-lg,12px);background:var(--card);box-shadow:var(--lift-s);border:1px solid var(--line)}
+.co-who{display:flex;gap:12px;align-items:center}.co-who b{display:block}.co-who small{display:block;color:var(--muted);font-size:12.5px}.co-who .co-tags{font-size:11.5px;margin-top:2px}
+.co-av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--bg);font:600 14px var(--sans)}
+.co-gauge{display:grid;grid-template-columns:auto minmax(0,1fr) 30px;gap:10px;align-items:center;font-size:12.5px;color:var(--muted)}.co-gauge b{color:var(--ink);text-align:right}
+.co-chat{display:flex;flex-direction:column;gap:10px;min-height:280px;max-height:calc(100vh - 380px);overflow:auto;padding:6px 2px}
+.co-chat.static{max-height:none;min-height:0}
+.co-b{max-width:82%;animation:coIn .35s ease}.co-b.me{align-self:flex-end}.co-b.him{align-self:flex-start}
+.co-t{padding:11px 14px;border-radius:16px;line-height:1.5;font-size:14.5px;white-space:normal;overflow-wrap:anywhere}
+.co-b.me .co-t{background:var(--gold);color:var(--bg);border-bottom-right-radius:5px}
+.co-b.him .co-t{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:5px}
+.co-t em{color:var(--muted);font-style:italic}
+.co-think{margin:4px 6px 0;font-size:12.5px;color:var(--gold-soft);font-style:italic}
+.co-note{align-self:center;text-align:center;max-width:520px;font-size:13px;color:var(--muted);font-style:italic;margin:6px 0}
+.typing .co-t{display:flex;gap:4px;padding:14px 16px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:coDot 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes coDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes coIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.co-comp{display:grid;gap:8px;padding:10px;border-radius:var(--r-lg,12px);background:var(--card);border:1px solid var(--line);box-shadow:var(--lift-s)}
+.co-comp textarea{width:100%;resize:vertical;border:0;background:transparent;font:16px/1.5 var(--sans);color:var(--ink);outline:none;min-height:52px}
+.co-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-bar .sp{flex:1}.co-bar .check{font-size:13px;margin:0}
+.co-hint{padding:12px 14px;border-radius:var(--r-lg,12px);background:var(--gold-wash);border:1px dashed var(--gold-soft)}.co-hint p{margin:0 0 6px}.co-hint .ex{font-style:italic}
+.co-end{display:grid;gap:6px;justify-items:start;padding:16px;border-radius:var(--r-lg,12px);border:1px solid var(--line);background:var(--surface)}
+.co-end.rdv{border-color:var(--good)}.co-end.rdv b{color:var(--good)}.co-end.non b{color:var(--bad)}.co-end span{color:var(--muted)}
+.co-wait{text-align:center;color:var(--muted);font-style:italic}
+.co-deb{display:flex;gap:18px;align-items:center}.co-deb h2{margin:2px 0 0;font:600 20px/1.25 var(--serif);text-transform:none;letter-spacing:0;color:var(--ink)}
+.co-score{flex:none;width:86px;height:86px;border-radius:50%;display:grid;place-content:center;text-align:center;background:var(--gold);color:var(--bg)}.co-score b{font:600 32px/1 var(--serif)}.co-score span{font-size:11px}
+.co-issue{margin:0;font-size:13px;font-weight:500}.co-issue.good{color:var(--good)}.co-issue.bad{color:var(--bad)}
+.co-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.co-list{margin:0;padding-left:18px;display:grid;gap:6px}.co-list li{line-height:1.45}
+.co-obj{padding:10px 0;border-top:1px solid var(--line)}.co-obj:first-of-type{border-top:0}.co-obj p{margin:4px 0}.co-obj .q{font-weight:600}.co-obj .better{color:var(--good)}
+.co-phrase p{font:500 17px/1.4 var(--serif);margin:0;color:var(--gold)}
+.co-reveal summary{cursor:pointer;font-weight:600}.co-reveal p{margin:10px 0 0}
+@media(max-width:760px){.co-top{position:static}.co-cols{grid-template-columns:1fr}.co-b{max-width:92%}.co-chat{max-height:none}.pv-row{grid-template-columns:110px minmax(0,1fr) 24px}.co-deb{align-items:flex-start}}
 </style>
 </body>
 </html>
