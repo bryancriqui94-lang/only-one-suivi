@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1912-1615"</script><script src="shim.js?v=1912-1615"></script>
+<script>window.OO_VERSION="1912-1645"</script><script src="shim.js?v=1912-1645"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -9071,6 +9071,8 @@ async function coDebrief() {
 }
 
 function renderEntrainement(v) {
+  // Pendant une session, l'appli se redessine parfois toute seule (données reçues en direct) : on garde l'échange tel quel pour ne pas perdre ce que tu tapes.
+  if (v.querySelector("#co") && CO.p && !CO.debrief && !CO.view) { v.querySelectorAll(":scope > .subnav").forEach((e) => e.remove()); return; }
   v.innerHTML = '<div id="co"></div>';
   coPaint();
 }
@@ -9144,7 +9146,7 @@ function coPaint() {
     '<div class="co-chat" id="co-chat">' + (started ? "" : '<p class="co-note">' + (mail ? "Tu as trouvé son adresse. Écris lui ton premier mail, comme pour de vrai." : "…") + "</p>") + coBubbles(CO.hist, CO.think, CO.p) + (CO.busy && started ? '<div class="co-b him typing"><div class="co-t"><i></i><i></i><i></i></div></div>' : "") + "</div>" +
     (CO.fin ? '<div class="co-end ' + CO.fin + '"><b>' + (CO.fin === "rdv" ? "Il a accepté un rendez vous." : "Il a mis fin à l'échange.") + "</b><span>" + (CO.fin === "rdv" ? "Bien joué. Regarde dans le débrief ce qui l'a fait basculer." : "C'est exactement pour ça qu'on s'entraîne : un non ici ne coûte rien, et le débrief te montre comment le retourner.") + '</span><button class="primary" type="button" id="co-deb">Voir le débrief</button></div>' :
       (CO.hint ? '<div class="co-hint"><span class="k">Coup de pouce</span><p>' + esc(coClean(CO.hint.conseil)) + "</p>" + (CO.hint.exemple ? '<p class="ex">« ' + esc(coClean(CO.hint.exemple)) + ' »</p><button class="ghost" type="button" id="co-use">Partir de cette phrase</button>' : "") + "</div>" : "") +
-      '<form class="co-comp" id="co-form"><textarea id="co-in" rows="' + (mail ? 6 : 2) + '" placeholder="' + (mail ? (started ? "Ta réponse…" : "Objet et message : Bonjour Monsieur " + esc(CO.p.nom) + ",") : "Ce que tu lui dis…") + '"' + (CO.busy ? " disabled" : "") + '></textarea><div class="co-bar"><button class="ghost" type="button" id="co-hint"' + (CO.busy ? " disabled" : "") + '>Coup de pouce</button><label class="check"><input type="checkbox" id="co-think"' + (CO.think ? " checked" : "") + "> Voir ce qu'il pense</label><span class=\"sp\"></span><button class=\"ghost\" type=\"button\" id=\"co-stop\"" + (CO.busy ? " disabled" : "") + ">" + (CO.hist.some((m) => m.who === "moi") ? "Terminer et débriefer" : "Abandonner") + '</button><button class="primary" type="submit"' + (CO.busy ? " disabled" : "") + ">" + (mail ? "Envoyer" : "Dire") + "</button></div></form>") +
+      '<form class="co-comp" id="co-form"><textarea id="co-in" data-keep rows="' + (mail ? 6 : 2) + '" placeholder="' + (mail ? (started ? "Ta réponse…" : "Objet et message : Bonjour Monsieur " + esc(CO.p.nom) + ",") : "Ce que tu lui dis…") + '"' + (CO.busy ? " disabled" : "") + '></textarea><div class="co-bar"><button class="ghost" type="button" id="co-hint"' + (CO.busy ? " disabled" : "") + '>Coup de pouce</button><label class="check"><input type="checkbox" id="co-think"' + (CO.think ? " checked" : "") + "> Voir ce qu'il pense</label><span class=\"sp\"></span><button class=\"ghost\" type=\"button\" id=\"co-stop\"" + (CO.busy ? " disabled" : "") + ">" + (CO.hist.some((m) => m.who === "moi") ? "Terminer et débriefer" : "Abandonner") + '</button><button class="primary" type="submit"' + (CO.busy ? " disabled" : "") + ">" + (mail ? "Envoyer" : "Dire") + "</button></div></form>") +
     (CO.busy && !started ? '<p class="hint">' + (mail ? "" : "Il arrive…") + "</p>" : "") +
     (CO.deb ? '<p class="co-wait">Ton coach relit tout l\'échange et prépare ton débrief…</p>' : "") +
     "</div>";
