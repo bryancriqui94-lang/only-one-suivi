@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1912-1700"</script><script src="shim.js?v=1912-1700"></script>
+<script>window.OO_VERSION="1912-1745"</script><script src="shim.js?v=1912-1745"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -9063,7 +9063,7 @@ async function coDebrief() {
   try {
     const d = await coCall({ action: "debrief", persona: CO.p, canal: CO.canal, hist: CO.hist, issue: CO.fin === "rdv" ? "rendez vous obtenu" : CO.fin === "non" ? "le patron a mis fin à l'échange" : "arrêté par Bryan en cours de route" });
     CO.debrief = d.debrief || {};
-    const doc = { date: new Date().toISOString(), canal: CO.canal, cible: CO.p.cible, persona: CO.p, hist: CO.hist.map(({ who, t, pensee, interet }) => ({ who, t, pensee: pensee || "", interet: interet == null ? null : interet })), fin: CO.fin || "", interet: CO.interet, debrief: CO.debrief, prospectId: CO.from ? CO.from.id : "" };
+    const doc = { date: new Date().toISOString(), canal: CO.canal, cible: CO.p.cible, set: { caractere: CO.set.caractere, difficulte: CO.set.difficulte }, persona: CO.p, hist: CO.hist.map(({ who, t, pensee, interet }) => ({ who, t, pensee: pensee || "", interet: interet == null ? null : interet })), fin: CO.fin || "", interet: CO.interet, debrief: CO.debrief, prospectId: CO.from ? CO.from.id : "" };
     try { const ref = await base.collection("entrainements").add(doc); CO.saved = ref && ref.id; } catch (e) {}
   } catch (e) { toast(coErr(e)); }
   CO.busy = false; CO.deb = false; coPaint();
@@ -9087,6 +9087,13 @@ function coGauge(n) {
 }
 function coBubbles(hist, think, p) {
   return hist.map((m) => m.who === "note" ? '<p class="co-note">' + esc(m.t) + "</p>" : '<div class="co-b ' + (m.who === "moi" ? "me" : "him") + '"><div class="co-t">' + esc(m.t).replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br>") + "</div>" + (m.who === "lui" && think && m.pensee ? '<div class="co-think">Ce qu\'il pense : ' + esc(m.pensee) + "</div>" : "") + "</div>").join("");
+}
+function coLevels(p, set) {
+  if (!p) return "";
+  const known = !!set; set = set || {};
+  const cr = (CO_CARAC.find((x) => x[0] === p.caractere) || [, p.caractere || ""])[1];
+  const tag = (surprise) => !known ? "" : surprise ? '<span class="pill st-devis">Surprise révélée</span>' : '<span class="pill st-ok">Choisi par toi</span>';
+  return '<section class="panel co-lv"><div><span class="k">Son caractère</span><b>' + esc(cr) + "</b>" + tag(!set.caractere) + "<small>" + esc(p.carac || "") + '</small></div><div><span class="k">La difficulté</span><b>' + esc(String(p.difficulte)) + ' sur 5</b>' + tag(!set.difficulte) + '<span class="co-dots">' + [1, 2, 3, 4, 5].map((n) => "<i" + (n <= p.difficulte ? ' class="on"' : "") + "></i>").join("") + "</span></div></section>";
 }
 function coDebriefHtml(d, p, fin) {
   const L = (a) => (Array.isArray(a) ? a : []).map((x) => "<li>" + esc(coClean(x)) + "</li>").join("");
@@ -9117,7 +9124,7 @@ function coPaint() {
   if (!root || state.view !== "entrainement") return;
   if (CO.view) {
     const s = CO.view;
-    root.innerHTML = '<div class="head"><div><h1>Session du ' + esc(fdate(String(s.date).slice(0, 10))) + '</h1><p class="sub">Relis l\'échange et le débrief.</p></div><span class="tools"><button class="ghost" type="button" id="co-back">Retour</button><button class="ghost danger" type="button" id="co-del">Supprimer</button></span></div>' + '<section class="panel">' + coPersonaCard(s.persona, s.canal, true) + "</section>" + (s.debrief ? coDebriefHtml(s.debrief, s.persona, s.fin) : "") + '<section class="panel"><h2>L\'échange</h2><div class="co-chat static">' + coBubbles(s.hist || [], true, s.persona) + "</div></section>";
+    root.innerHTML = '<div class="head"><div><h1>Session du ' + esc(fdate(String(s.date).slice(0, 10))) + '</h1><p class="sub">Relis l\'échange et le débrief.</p></div><span class="tools"><button class="ghost" type="button" id="co-back">Retour</button><button class="ghost danger" type="button" id="co-del">Supprimer</button></span></div>' + '<section class="panel">' + coPersonaCard(s.persona, s.canal, true) + "</section>" + coLevels(s.persona, s.set) + (s.debrief ? coDebriefHtml(s.debrief, s.persona, s.fin) : "") + '<section class="panel"><h2>L\'échange</h2><div class="co-chat static">' + coBubbles(s.hist || [], true, s.persona) + "</div></section>";
     $("#co-back").addEventListener("click", () => { CO.view = null; coPaint(); });
     $("#co-del").addEventListener("click", async (e) => {
       const b = e.currentTarget;
@@ -9135,7 +9142,7 @@ function coPaint() {
     return;
   }
   if (CO.debrief) {
-    root.innerHTML = '<div class="head"><div><h1>Débrief</h1><p class="sub">Avec ' + esc(coName(CO.p)) + ", " + esc(CO.p.structure) + '.</p></div><span class="tools"><button class="primary" type="button" id="co-again">Un autre patron</button><button class="ghost" type="button" id="co-same">Retenter le même</button></span></div>' + coDebriefHtml(CO.debrief, CO.p, CO.fin) + '<section class="panel"><h2>L\'échange</h2><div class="co-chat static">' + coBubbles(CO.hist, true, CO.p) + "</div></section>";
+    root.innerHTML = '<div class="head"><div><h1>Débrief</h1><p class="sub">Avec ' + esc(coName(CO.p)) + ", " + esc(CO.p.structure) + '.</p></div><span class="tools"><button class="primary" type="button" id="co-again">Un autre patron</button><button class="ghost" type="button" id="co-same">Retenter le même</button></span></div>' + coLevels(CO.p, CO.set) + coDebriefHtml(CO.debrief, CO.p, CO.fin) + '<section class="panel"><h2>L\'échange</h2><div class="co-chat static">' + coBubbles(CO.hist, true, CO.p) + "</div></section>";
     $("#co-again").addEventListener("click", () => { CO.p = null; CO.debrief = null; coStart(); });
     $("#co-same").addEventListener("click", async () => { const p = CO.p; p.silence = false; Object.assign(CO, { hist: [], fin: null, hint: null, debrief: null, interet: Math.max(5, 60 - p.difficulte * 10) }); if (CO.canal !== "mail") { CO.busy = true; coPaint(); try { await coReply(); } catch (e) { toast(coErr(e)); } CO.busy = false; } coPaint(); });
     return;
@@ -10777,6 +10784,9 @@ html.sk.futur .an-msvg .cm path{stroke:rgba(255,255,255,.08)}
 .co-dos{padding:12px 14px;border-radius:var(--r-lg,12px);background:var(--gold-wash);border:1px solid var(--line)}
 .co-dos summary{cursor:pointer;font-weight:600;color:var(--gold)}.co-dos summary small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
 .co-dos ul{margin:10px 0 0;padding-left:18px;display:grid;gap:7px}.co-dos li{line-height:1.45;font-size:14px}.co-dos li b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.co-lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.co-lv>div{display:grid;gap:4px;align-content:start;justify-items:start}.co-lv b{font:600 22px/1.15 var(--serif);color:var(--gold)}.co-lv small{color:var(--muted);font-size:13px;line-height:1.4}.co-lv .pill{font-size:11px}
+.co-dots{display:flex;gap:5px;margin-top:2px}.co-dots i{width:22px;height:8px;border-radius:99px;background:var(--line)}.co-dots i.on{background:var(--gold)}
+@media(max-width:600px){.co-lv{grid-template-columns:1fr}}
 </style>
 </body>
 </html>
