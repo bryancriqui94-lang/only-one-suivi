@@ -69,6 +69,17 @@ const LEVIERS = [
   "Il fête bientôt les 20 ans de l'entreprise et n'a encore rien organisé.",
 ];
 
+const CONTEXTES = [
+  "l'entreprise sort d'une très bonne année et a embauché",
+  "l'année a été difficile, les marges ont fondu",
+  "l'entreprise grandit vite et a du mal à suivre",
+  "un salarié clé vient de partir chez un concurrent",
+  "l'entreprise vient d'être reprise ou de changer de dirigeant",
+  "tout va correctement, rien ne presse",
+  "l'équipe est fatiguée après une grosse période de travail",
+  "le dirigeant a déjà été déçu par un prestataire de services il y a peu",
+];
+
 function persona(o: Record<string, unknown>) {
   const cible = String(o.cible || "entreprise");
   const femme = Math.random() < 0.4;
@@ -79,17 +90,45 @@ function persona(o: Record<string, unknown>) {
   const ville = pick(VILLES);
   if (cible === "club") {
     const sport = pick(["football", "basket", "handball", "tennis de table", "judo"]);
-    return { cible, prenom, nom, femme, role: femme ? "présidente" : "président", structure: "Club de " + sport + " de " + ville, activite: "club amateur de " + sport + " d'environ " + (80 + Math.floor(Math.random() * 300)) + " licenciés, géré par des bénévoles", effectif: 0, ville, caractere, carac: CARACTERES[caractere], difficulte: diff, objections: pickN(["On n'a pas d'argent, on vit des subventions et de la buvette.", "Nos bénévoles font déjà tout ça.", "Il faudra passer en comité, ça prendra des mois.", "Un engagement à l'année, c'est trop risqué pour nous.", ...OBJECTIONS.slice(4, 9)], 3), levier: pick(["Les bénévoles s'épuisent et le club peine à en trouver de nouveaux.", "Le club veut fidéliser ses sponsors et ne sait pas comment les remercier.", "Le club organise bientôt son anniversaire ou un grand tournoi et manque de bras."]), silence: Math.random() < 0.25 };
+    return { cible, prenom, nom, femme, role: femme ? "présidente" : "président", structure: "Club de " + sport + " de " + ville, activite: "club amateur de " + sport + " d'environ " + (80 + Math.floor(Math.random() * 300)) + " licenciés, géré par des bénévoles", effectif: 0, ville, caractere, carac: CARACTERES[caractere], difficulte: diff, objections: pickN(["On n'a pas d'argent, on vit des subventions et de la buvette.", "Nos bénévoles font déjà tout ça.", "Il faudra passer en comité, ça prendra des mois.", "Un engagement à l'année, c'est trop risqué pour nous.", ...OBJECTIONS.slice(4, 9)], 3), levier: pick(["Les bénévoles s'épuisent et le club peine à en trouver de nouveaux.", "Le club veut fidéliser ses sponsors et ne sait pas comment les remercier.", "Le club organise bientôt son anniversaire ou un grand tournoi et manque de bras."]), contexte: pick(CONTEXTES), silence: Math.random() < 0.25 };
   }
   if (cible === "commune") {
-    return { cible, prenom, nom, femme, role: femme ? "maire" : "maire", structure: "Mairie de " + ville, activite: "commune d'Alsace du Nord", effectif: 0, ville, caractere, carac: CARACTERES[caractere], difficulte: diff, objections: pickN(["Tout passe par le conseil municipal.", "On a des règles pour les marchés publics.", "Nos agents gèrent déjà les fêtes de la commune.", "Le budget de l'année est déjà voté.", ...OBJECTIONS.slice(4, 8)], 3), levier: pick(["La commune veut remercier ses bénévoles et ses agents.", "Le maire cherche à animer la commune pour les seniors.", "La commune a un jumelage à organiser et personne pour s'en charger."]), silence: Math.random() < 0.3 };
+    return { cible, prenom, nom, femme, role: femme ? "maire" : "maire", structure: "Mairie de " + ville, activite: "commune d'Alsace du Nord", effectif: 0, ville, caractere, carac: CARACTERES[caractere], difficulte: diff, objections: pickN(["Tout passe par le conseil municipal.", "On a des règles pour les marchés publics.", "Nos agents gèrent déjà les fêtes de la commune.", "Le budget de l'année est déjà voté.", ...OBJECTIONS.slice(4, 8)], 3), levier: pick(["La commune veut remercier ses bénévoles et ses agents.", "Le maire cherche à animer la commune pour les seniors.", "La commune a un jumelage à organiser et personne pour s'en charger."]), contexte: pick(CONTEXTES), silence: Math.random() < 0.3 };
   }
   const s = pick([...SECTEURS]);
   const eff = Math.round(s[2][0] + Math.random() * (s[2][1] - s[2][0]));
-  return { cible: "entreprise", prenom, nom, femme, role: femme ? pick(["gérante", "dirigeante", "DRH"]) : pick(["gérant", "dirigeant", "PDG"]), structure: s[0] + " " + pick(NOMS), activite: s[1], effectif: eff, ville, caractere, carac: CARACTERES[caractere], difficulte: diff, objections: pickN(OBJECTIONS, 3), levier: pick(LEVIERS), silence: Math.random() < 0.25 };
+  return { cible: "entreprise", prenom, nom, femme, role: femme ? pick(["gérante", "dirigeante", "DRH"]) : pick(["gérant", "dirigeant", "PDG"]), structure: s[0] + " " + pick(NOMS), activite: s[1], effectif: eff, ville, caractere, carac: CARACTERES[caractere], difficulte: diff, objections: pickN(OBJECTIONS, 3), levier: pick(LEVIERS), contexte: pick(CONTEXTES), silence: Math.random() < 0.25 };
 }
 
-type P = ReturnType<typeof persona>;
+type Obj = { objection: string; raison: string; cle: string };
+type P = ReturnType<typeof persona> & { situation?: string[]; objs?: Obj[]; humeur?: string };
+const objList = (p: P) => (p.objs && p.objs.length ? p.objs.map((x) => `« ${x.objection} » (vraie raison : ${x.raison} ; ce qui peut la lever : ${x.cle})`) : p.objections).join(" | ");
+const situ = (p: P) => (p.situation && p.situation.length ? p.situation.join(" ") : "");
+
+// Construit une situation réaliste et cohérente autour du patron tiré au hasard.
+async function enrichir(key: string, p: P, offre: string) {
+  const r = await claude(key, `Tu prépares un personnage pour un simulateur d'entraînement à la prospection, en Alsace du Nord. Tout doit être crédible pour une vraie structure de ce type et de cette taille en France : chiffres, habitudes, vocabulaire. N'utilise jamais de tiret « - » ni de tiret long.
+Bryan, fondateur d'Only One, va le prospecter. Son offre : ${offre}`, `Le personnage : ${p.prenom} ${p.nom}, ${p.role} de « ${p.structure} », ${p.activite}${p.effectif ? ", " + p.effectif + " salariés" : ""}, à ${p.ville}. Caractère : ${p.carac} Difficulté ${p.difficulte} sur 5. Contexte du moment : ${p.contexte}.
+Invente :
+1. sa situation concrète en 4 à 6 faits courts et précis : s'il a un CSE ou pas (une entreprise de moins de 11 salariés n'en a pas), ce qu'il fait aujourd'hui pour ses équipes et combien ça lui coûte à peu près, un événement récent, ce qu'il a déjà essayé, qui décide vraiment des dépenses ;
+2. trois objections qu'il opposera à Bryan, adaptées à SA situation (pas génériques), chacune avec sa vraie raison cachée (ce qu'il y a vraiment derrière) et ce qui peut concrètement la lever ;
+3. son vrai déclencheur caché, cohérent avec la situation, qu'il ne dira que si Bryan pose les bonnes questions ;
+4. son humeur au moment où Bryan le contacte, en une phrase.`, "persona", 4000);
+  const objs = arr(r.objections).filter((x: Obj) => x && x.objection).slice(0, 4);
+  if (objs.length) { p.objs = objs; p.objections = objs.map((x: Obj) => x.objection); }
+  else console.error("enrichir sans objections", JSON.stringify(r).slice(0, 500));
+  const si = arr(r.situation);
+  if (si.length) p.situation = si.map(String).slice(0, 8);
+  if (r.levier) p.levier = String(r.levier);
+  if (r.humeur) p.humeur = String(r.humeur);
+  return p;
+}
+// Les listes reviennent parfois écrites en texte : on les relit.
+function arr(v: unknown): any[] {
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string") { try { const j = JSON.parse(v); return Array.isArray(j) ? j : []; } catch (_e) { return v.split(/\n+/).map((x) => x.trim()).filter(Boolean); } }
+  return [];
+}
 type Msg = { who: string; t: string };
 const CANAL: Record<string, string> = {
   mail: "par mail. Bryan t'écrit des mails, tu réponds comme dans un vrai mail (formule de politesse courte, signature avec ton prénom). Un patron répond souvent brièvement.",
@@ -103,7 +142,7 @@ Bryan, fondateur d'Only One (conciergerie et expériences haut de gamme en Alsac
 
 Ton caractère : ${p.carac}
 Difficulté ${p.difficulte} sur 5 : à 1 tu es plutôt ouvert, à 5 tu es très dur à convaincre.
-Tes objections du moment (sors les quand elles viennent naturellement, une à la fois, ne les annonce pas toutes) : ${p.objections.join(" | ")}
+${situ(p) ? "Ta situation réelle : " + situ(p) + "\n" : ""}${p.humeur ? "Ton humeur à ce moment : " + p.humeur + "\n" : ""}Tes objections (sors les quand elles viennent naturellement, une à la fois, ne les annonce pas toutes) : ${objList(p)}
 Ce qui pourrait vraiment te faire dire oui, et que tu ne dis PAS spontanément : ${p.levier} Tu ne le révèles que si Bryan pose de bonnes questions sur ta situation, ton équipe, tes difficultés.
 
 Ce que Bryan propose (il peut s'y référer, toi tu ne le connais pas au départ) : ${offre}
@@ -111,6 +150,9 @@ Ce que Bryan propose (il peut s'y référer, toi tu ne le connais pas au départ
 Règles du jeu :
 Reste toujours dans ton personnage, en français naturel, jamais de langage d'IA, jamais de conseil à Bryan.
 Réagis honnêtement à la qualité de ce que dit Bryan. Ton intérêt baisse s'il est vague, trop long, générique, insistant, s'il parle prix trop tôt, s'il se justifie trop ou s'il récite. Ton intérêt monte s'il se montre humain, s'il s'intéresse à toi, pose de bonnes questions, reformule, répond calmement à une objection, apporte une preuve ou propose un petit pas facile (un café, un essai, 15 minutes).
+Tes objections sont sincères et fondées : tu y crois. Une objection ne tombe QUE si Bryan touche à sa vraie raison, soit en posant la question qui la fait sortir, soit en y répondant concrètement. Une belle phrase générale, un argument commercial récité ou une promesse vague ne suffisent pas : dans ce cas tu maintiens ton objection, voire tu la durcis. Si Bryan découvre la vraie raison, tu peux l'admettre à demi mot, comme le ferait un vrai patron.
+Quand une objection est vraiment levée, ton intérêt monte nettement et tu passes à la suivante ou tu t'ouvres. Tu peux changer d'avis, mais seulement pour de bonnes raisons.
+Reste cohérent avec ta situation : ne contredis jamais un fait qui te concerne.
 Un non n'est pas forcément définitif : si Bryan rebondit bien après un non, tu peux évoluer. S'il insiste lourdement après un non ferme, tu coupes court.
 Si ton intérêt est élevé et que Bryan propose un rendez vous ou une étape concrète, tu acceptes en fixant un créneau : fin = "rdv".
 Si tu mets fin à l'échange pour de bon (raccroche, raccompagne, ne répond plus), fin = "non".
@@ -128,12 +170,13 @@ const S = (d: string) => ({ type: "string", description: d });
 const L = (d: string) => ({ type: "array", items: { type: "string" }, description: d });
 const SCHEMAS: Record<string, Record<string, unknown>> = {
   reply: { reponse: S("ta réplique"), interet: { type: "integer", description: "ton intérêt réel de 0 à 100" }, fin: { type: "string", enum: ["aucune", "rdv", "non"] }, pensee: S("ce que tu penses vraiment et ne dis pas") },
+  persona: { situation: L("4 à 6 faits courts et précis"), objections: { type: "array", items: { type: "object", properties: { objection: S("la phrase qu'il dira, à l'oral"), raison: S("ce qu'il y a vraiment derrière"), cle: S("ce qui peut concrètement la lever") }, required: ["objection", "raison", "cle"] } }, levier: S("son vrai déclencheur caché"), humeur: S("son humeur au moment du contact") },
   hint: { conseil: S("une ou deux phrases sur quoi faire maintenant"), exemple: S("une formulation naturelle qu'il pourrait utiliser") },
-  debrief: { note: { type: "integer", description: "de 0 à 10" }, titre: S("une phrase qui résume la session"), forces: L("2 à 4 points précis"), progres: L("2 à 4 points précis à travailler"), objections: { type: "array", items: { type: "object", properties: { objection: S("l'objection"), ta_reponse: S("ce qu'il a répondu, ou « pas de réponse »"), mieux: S("une formulation plus forte") }, required: ["objection", "ta_reponse", "mieux"] } }, phrase: S("une phrase à retenir pour le terrain réel") },
+  debrief: { note: { type: "integer", description: "de 0 à 10" }, titre: S("une phrase qui résume la session"), forces: L("2 à 4 points précis"), progres: L("2 à 4 points précis à travailler"), objections: { type: "array", items: { type: "object", properties: { objection: S("l'objection"), raison: S("sa vraie raison cachée"), trouvee: { type: "boolean", description: "Bryan a t il trouvé ou touché la vraie raison" }, ta_reponse: S("ce qu'il a répondu, ou « pas de réponse »"), mieux: S("une formulation plus forte, qui vise la vraie raison") }, required: ["objection", "raison", "trouvee", "ta_reponse", "mieux"] } }, phrase: S("une phrase à retenir pour le terrain réel") },
 };
 
 // Appelle l'IA en lui demandant de remplir un formulaire, avec un repli sur le texte si besoin.
-async function claude(key: string, system: string, user: string, kind: string, max = 900) {
+async function claude(key: string, system: string, user: string, kind: string, max = 2000) {
   const props = SCHEMAS[kind];
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -152,12 +195,12 @@ async function claude(key: string, system: string, user: string, kind: string, m
   }
   const out = await r.json();
   const tu = (out.content ?? []).find((c: { type: string }) => c.type === "tool_use");
-  if (tu && tu.input) return tu.input as Record<string, any>;
+  if (tu && tu.input && Object.keys(tu.input).length) return tu.input as Record<string, any>;
   const text = (out.content ?? []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (_e) { /* suite */ } }
   if (kind === "reply" && text.trim()) return { reponse: text.trim(), interet: 40, fin: "aucune", pensee: "" };
-  console.error("format", JSON.stringify(out).slice(0, 600));
+  console.error("format", out.stop_reason, JSON.stringify(out.content ?? []).slice(0, 500));
   throw new Error("format");
 }
 
@@ -181,12 +224,26 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "requete" }, 400); }
   const action = String(body.action || "");
-  if (action === "start") return json({ persona: persona(body) });
+  const offre0 = String(body.offre || "Une conciergerie d'entreprise par abonnement mensuel et des expériences sur mesure.").slice(0, 1800);
+  if (action === "start") {
+    const p = persona(body) as P;
+    const pr = (body.prospect || null) as Record<string, string> | null;
+    if (pr && pr.nom) {
+      p.structure = String(pr.nom).slice(0, 120);
+      if (pr.ville) p.ville = String(pr.ville).slice(0, 80);
+      if (pr.secteur) p.activite = String(pr.secteur).slice(0, 160);
+      const eff = parseInt(String(pr.effectif || ""), 10); if (eff) p.effectif = eff;
+      if (pr.dirigeant) { const parts = String(pr.dirigeant).trim().split(/\s+/); p.prenom = parts[0] || p.prenom; p.nom = parts.slice(1).join(" ") || p.nom; }
+      if (pr.fonction) p.role = String(pr.fonction).toLowerCase().slice(0, 60);
+    }
+    try { await enrichir(key, p, offre0); } catch (e) { console.error("enrichir", (e as Error).message); }
+    return json({ persona: p });
+  }
 
   const p = body.persona as P;
   if (!p || !p.prenom || !p.carac) return json({ error: "persona" }, 400);
   const canal = ["mail", "tel", "terrain"].includes(String(body.canal)) ? String(body.canal) : "mail";
-  const offre = String(body.offre || "Une conciergerie d'entreprise par abonnement mensuel et des expériences sur mesure.").slice(0, 1800);
+  const offre = offre0;
   const hist = (Array.isArray(body.hist) ? body.hist : []).slice(-40).map((m: Msg) => ({ who: String(m.who), t: String(m.t || "").slice(0, 4000) }));
 
   try {
@@ -196,17 +253,18 @@ Deno.serve(async (req) => {
       return json({ reponse: String(r.reponse || ""), interet: Math.max(0, Math.min(100, Number(r.interet) || 0)), fin: ["rdv", "non"].includes(String(r.fin)) ? r.fin : null, pensee: String(r.pensee || "") });
     }
     const coach = `Tu es un coach commercial bienveillant mais franc, spécialiste de la prospection B2B des petites entreprises en France. Tu entraînes Bryan, 25 ans, fondateur d'Only One, une conciergerie haut de gamme en Alsace. Il a été un excellent commercial terrain, mais il bloque quand il s'agit de vendre son propre service : peur du non, prévisions négatives, peur que ce soit trop cher. Ton rôle est de lui donner confiance par des remarques concrètes, jamais des généralités. Tu le tutoies. N'utilise jamais de tiret « - » ni de tiret long.
-Le patron simulé : ${p.prenom} ${p.nom}, ${p.role} de « ${p.structure} » (${p.activite}${p.effectif ? ", " + p.effectif + " salariés" : ""}), à ${p.ville}. Caractère : ${p.carac} Difficulté ${p.difficulte}/5. Objections prévues : ${p.objections.join(" | ")}. Levier caché : ${p.levier}
+Le patron simulé : ${p.prenom} ${p.nom}, ${p.role} de « ${p.structure} » (${p.activite}${p.effectif ? ", " + p.effectif + " salariés" : ""}), à ${p.ville}. Caractère : ${p.carac} Difficulté ${p.difficulte}/5. ${situ(p) ? "Sa situation : " + situ(p) + " " : ""}Objections prévues : ${objList(p)}. Levier caché : ${p.levier}
 Canal : ${canal}. Offre de Bryan : ${offre}`;
     if (action === "hint") {
-      const r = await claude(key, coach, "Échange jusqu'ici :\n\n" + transcript(p, hist) + `\n\nBryan demande un coup de pouce pour sa prochaine ${canal === "mail" ? "réponse écrite" : "phrase"}. Ne révèle pas le levier caché tel quel, oriente le vers la bonne question. Réponds avec l'outil repondre.`, "hint", 600);
+      const r = await claude(key, coach, "Échange jusqu'ici :\n\n" + transcript(p, hist) + `\n\nBryan demande un coup de pouce pour sa prochaine ${canal === "mail" ? "réponse écrite" : "phrase"}. Ne révèle ni le levier caché ni la vraie raison d'une objection telle quelle : oriente le vers la question qui la fera sortir, ou vers une réponse qui la vise. Réponds avec l'outil repondre.`, "hint", 1500);
       return json({ conseil: String(r.conseil || ""), exemple: String(r.exemple || "") });
     }
     if (action === "debrief") {
       const issue = String(body.issue || "");
       const r = await claude(key, coach, "Échange complet :\n\n" + transcript(p, hist) + `\n\nIssue : ${issue || "arrêté par Bryan"}.
-Fais le débrief de cet entraînement. Valorise ce qui était bon avec des citations précises de ce qu'il a écrit. Pour chaque objection rencontrée, montre ce qu'il a répondu et une meilleure façon de la retourner. Rappelle lui qu'un non ici n'est qu'un entraînement et ce qu'il en tire.
-Réponds avec l'outil repondre.`, "debrief", 3000);
+Fais le débrief de cet entraînement. Valorise ce qui était bon avec des citations précises de ce qu'il a écrit. Pour chaque objection rencontrée, donne sa vraie raison, dis franchement si Bryan l'a trouvée, montre ce qu'il a répondu et une meilleure façon de la retourner en visant cette vraie raison. Rappelle lui qu'un non ici n'est qu'un entraînement et ce qu'il en tire.
+Réponds avec l'outil repondre.`, "debrief", 5000);
+      for (const k of ["forces", "progres", "objections"]) r[k] = arr(r[k]);
       return json({ debrief: r });
     }
     return json({ error: "action" }, 400);

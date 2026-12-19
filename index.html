@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1912-1545"</script><script src="shim.js?v=1912-1545"></script>
+<script>window.OO_VERSION="1912-1615"</script><script src="shim.js?v=1912-1615"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -9009,14 +9009,10 @@ async function coStart() {
   if (CO.busy) return;
   CO.busy = true; coPaint();
   try {
-    const d = await coCall({ action: "start", cible: CO.set.cible, caractere: CO.set.caractere, difficulte: CO.set.difficulte });
+    const r = CO.from;
+    const prospect = r ? { nom: r.kind === "communes" ? "Mairie de " + r.nom : r.nom, ville: r.ville || "", secteur: r.secteur || (r.categorie && r.categorie !== "Entreprise" ? r.categorie : ""), effectif: String(r.effectif || ""), dirigeant: r.dirigeant || r.contact || "", fonction: r.fonction || "" } : null;
+    const d = await coCall({ action: "start", cible: CO.set.cible, caractere: CO.set.caractere, difficulte: CO.set.difficulte, prospect });
     const p = d.persona;
-    if (CO.from) {
-      const r = CO.from;
-      Object.assign(p, { structure: r.nom || p.structure, ville: r.ville || p.ville, activite: r.secteur || (r.categorie && r.categorie !== "Entreprise" ? r.categorie : p.activite), effectif: parseInt(r.effectif, 10) || p.effectif });
-      if (r.dirigeant) { const parts = String(r.dirigeant).trim().split(/\s+/); p.prenom = parts[0] || p.prenom; p.nom = parts.slice(1).join(" ") || p.nom; }
-      if (r.fonction) p.role = String(r.fonction).toLowerCase();
-    }
     Object.assign(CO, { p, canal: CO.set.canal, hist: [], interet: Math.max(5, 60 - p.difficulte * 10), fin: null, hint: null, debrief: null, saved: null, view: null });
     if (CO.canal !== "mail") await coReply();
   } catch (e) { toast(coErr(e)); }
@@ -9095,9 +9091,9 @@ function coDebriefHtml(d, p, fin) {
   const note = Math.max(0, Math.min(10, Math.round(Number(d.note) || 0)));
   return '<section class="panel co-deb"><div class="co-score"><b>' + note + '</b><span>sur 10</span></div><div><p class="co-issue ' + (fin === "rdv" ? "good" : fin === "non" ? "bad" : "") + '">' + (fin === "rdv" ? "Rendez vous obtenu" : fin === "non" ? "Il a dit non. Tu viens de l'encaisser, et tu es toujours là." : "Session arrêtée en route") + "</p><h2>" + esc(coClean(d.titre || "Débrief")) + "</h2></div></section>" +
     '<div class="co-cols"><section class="panel"><h2>Ce qui a marché</h2><ul class="co-list good">' + L(d.forces) + '</ul></section><section class="panel"><h2>À travailler</h2><ul class="co-list">' + L(d.progres) + "</ul></section></div>" +
-    ((d.objections || []).length ? '<section class="panel"><h2>Les objections, et comment les retourner</h2>' + d.objections.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »</p><p><span class="k">Ta réponse</span>' + esc(coClean(o.ta_reponse)) + '</p><p class="better"><span class="k">Plus fort</span>' + esc(coClean(o.mieux)) + "</p></div>").join("") + "</section>" : "") +
+    ((d.objections || []).length ? '<section class="panel"><h2>Les objections, et comment les retourner</h2>' + d.objections.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »' + (o.trouvee == null ? "" : ' <span class="pill ' + (o.trouvee ? "st-paid" : "st-lost") + '">' + (o.trouvee ? "Raison trouvée" : "Raison pas trouvée") + "</span>") + "</p>" + (o.raison ? '<p><span class="k">Sa vraie raison</span>' + esc(coClean(o.raison)) + "</p>" : "") + '<p><span class="k">Ta réponse</span>' + esc(coClean(o.ta_reponse)) + '</p><p class="better"><span class="k">Plus fort</span>' + esc(coClean(o.mieux)) + "</p></div>").join("") + "</section>" : "") +
     (d.phrase ? '<section class="panel co-phrase"><span class="k">À retenir pour le vrai terrain</span><p>' + esc(coClean(d.phrase)) + "</p></section>" : "") +
-    '<details class="panel co-reveal"><summary>Ce qu\'il fallait trouver</summary><p><span class="k">Son vrai déclencheur</span>' + esc(p.levier) + '</p><p><span class="k">Son caractère</span>' + esc(p.carac) + '</p><p><span class="k">Ses objections prévues</span>' + esc(p.objections.join(" · ")) + "</p></details>";
+    '<details class="panel co-reveal"><summary>Ce qu\'il fallait trouver</summary><p><span class="k">Son vrai déclencheur</span>' + esc(coClean(p.levier)) + "</p>" + (p.situation && p.situation.length ? '<div><span class="k">Sa situation</span><ul class="co-list">' + p.situation.map((x) => "<li>" + esc(coClean(x)) + "</li>").join("") + "</ul></div>" : "") + '<p><span class="k">Son caractère</span>' + esc(p.carac) + (p.humeur ? " " + esc(coClean(p.humeur)) : "") + "</p>" + (p.objs && p.objs.length ? '<div><span class="k">Ses objections et ce qu\'il y avait derrière</span>' + p.objs.map((o) => '<div class="co-obj"><p class="q">« ' + esc(coClean(o.objection)) + ' »</p><p><span class="k">Vraie raison</span>' + esc(coClean(o.raison)) + '</p><p class="better"><span class="k">Ce qui la levait</span>' + esc(coClean(o.cle)) + "</p></div>").join("") + "</div>" : '<p><span class="k">Ses objections prévues</span>' + esc((p.objections || []).join(" · ")) + "</p>") + "</details>";
 }
 function coSetup() {
   const chip = (k, list) => list.map((x) => '<button class="chip" type="button" data-cos="' + k + '" data-cov="' + x[0] + '" aria-pressed="' + (String(CO.set[k]) === String(x[0])) + '">' + x[1] + "</button>").join("");
@@ -9106,10 +9102,10 @@ function coSetup() {
   const moy = notes.length ? (notes.reduce((a, b) => a + b, 0) / notes.length).toFixed(1).replace(".", ",") : "0";
   const last = [...S].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 12);
   return '<div class="head"><div><h1>Entraînement</h1><p class="sub">Un patron fictif, joué par l\'IA, plus ou moins agréable. Personne n\'est vexé, rien ne part : rate autant que tu veux, c\'est fait pour.</p></div></div>' +
-    (CO.from ? '<div class="alert info"><span class="ic">Prospect</span><span class="tx">Tu t\'entraînes sur ' + esc(CO.from.nom) + "<small>Le patron reprend son nom, sa ville et son activité. Son caractère reste une surprise.</small></span><button class=\"ghost\" type=\"button\" id=\"co-nofrom\">Patron au hasard</button></div>" : "") +
+    (CO.from ? '<div class="alert info"><span class="ic">Prospect</span><span class="tx">Tu t\'entraînes sur ' + esc(CO.from.nom) + "<small>Le patron reprend son nom, sa ville et son activité, avec une situation crédible autour. Son caractère reste une surprise.</small></span><button class=\"ghost\" type=\"button\" id=\"co-nofrom\">Patron au hasard</button></div>" : "") +
     '<section class="panel co-setup"><div><span class="k">Comment tu l\'abordes</span><div class="tools">' + chip("canal", CO_CANAL) + "</div></div>" +
     (CO.from ? "" : '<div><span class="k">Qui tu prospectes</span><div class="tools">' + chip("cible", CO_CIBLE) + "</div></div>") +
-    '<div><span class="k">Son caractère</span><div class="tools">' + chip("caractere", CO_CARAC) + '</div></div><div><span class="k">Difficulté</span><div class="tools">' + chip("difficulte", [["", "Surprise"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]]) + '</div></div><div class="actions"><span class="hint">Chaque patron est tiré au hasard : objections, humeur, et un vrai besoin caché qu\'il ne dira que si tu poses les bonnes questions.</span><button class="primary" type="button" id="co-go"' + (CO.busy ? " disabled" : "") + ">" + (CO.busy ? "Le patron arrive…" : "Rencontrer un patron") + "</button></div></section>" +
+    '<div><span class="k">Son caractère</span><div class="tools">' + chip("caractere", CO_CARAC) + '</div></div><div><span class="k">Difficulté</span><div class="tools">' + chip("difficulte", [["", "Surprise"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]]) + '</div></div><div class="actions"><span class="hint">Chaque patron a une vraie situation : ce qu\'il fait déjà pour ses équipes, ce qui s\'est passé récemment, qui décide. Ses objections ont une vraie raison derrière, et elles ne tombent que si tu la trouves.</span><button class="primary" type="button" id="co-go"' + (CO.busy ? " disabled" : "") + ">" + (CO.busy ? "Le patron arrive…" : "Rencontrer un patron") + "</button></div>" + (CO.busy ? '<p class="co-wait">Je lui prépare une vraie situation : son équipe, ses dépenses, ce qui s\'est passé récemment. Compte une vingtaine de secondes.</p>' : "") + "</section>" +
     (S.length ? '<section class="kpis"><div class="kpi lead"><div class="l">Entraînements</div><div class="v">' + S.length + '</div><div class="s">chaque essai compte</div></div><div class="kpi"><div class="l">Non encaissés</div><div class="v">' + non + '</div><div class="s">et tu es toujours là</div></div><div class="kpi"><div class="l">Rendez vous obtenus</div><div class="v">' + rdv + '</div><div class="s">' + (S.length ? Math.round((rdv / S.length) * 100) : 0) + ' % des sessions</div></div><div class="kpi"><div class="l">Note moyenne</div><div class="v">' + moy + '</div><div class="s">sur 10</div></div></section>' : "") +
     pvPanel(nt && nt.pros ? nt.pros : [], true) +
     (last.length ? '<section><h2 class="co-h2">Tes dernières sessions</h2><div class="list">' + last.map((s) => '<button class="item" type="button" data-cohist="' + esc(s.id) + '"><span class="t">' + esc(s.persona ? coName(s.persona) + " · " + s.persona.structure : "Session") + '</span><span class="b"><span class="pill ' + (s.fin === "rdv" ? "st-paid" : s.fin === "non" ? "st-lost" : "st-devis") + '">' + (s.fin === "rdv" ? "RDV" : s.fin === "non" ? "Non" : "Arrêtée") + '</span></span><span class="m">' + esc([fdate(String(s.date).slice(0, 10)), (CO_CANAL.find((x) => x[0] === s.canal) || [, ""])[1], s.debrief && s.debrief.note != null ? s.debrief.note + " sur 10" : ""].filter(Boolean).join(" · ")) + "</span></button>").join("") + "</div></section>" : "");
@@ -10765,14 +10761,14 @@ html.sk.futur .an-msvg .cm path{stroke:rgba(255,255,255,.08)}
 .co-end{display:grid;gap:6px;justify-items:start;padding:16px;border-radius:var(--r-lg,12px);border:1px solid var(--line);background:var(--surface)}
 .co-end.rdv{border-color:var(--good)}.co-end.rdv b{color:var(--good)}.co-end.non b{color:var(--bad)}.co-end span{color:var(--muted)}
 .co-wait{text-align:center;color:var(--muted);font-style:italic}
-.co-deb{display:flex;gap:18px;align-items:center}.co-deb h2{margin:2px 0 0;font:600 20px/1.25 var(--serif);text-transform:none;letter-spacing:0;color:var(--ink)}
+.co-deb{display:flex;gap:18px;align-items:center}.panel.co-deb h2{margin:2px 0 0;font:600 20px/1.25 var(--serif)!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important}
 .co-score{flex:none;width:86px;height:86px;border-radius:50%;display:grid;place-content:center;text-align:center;background:var(--gold);color:var(--bg)}.co-score b{font:600 32px/1 var(--serif)}.co-score span{font-size:11px}
 .co-issue{margin:0;font-size:13px;font-weight:500}.co-issue.good{color:var(--good)}.co-issue.bad{color:var(--bad)}
 .co-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .co-list{margin:0;padding-left:18px;display:grid;gap:6px}.co-list li{line-height:1.45}
 .co-obj{padding:10px 0;border-top:1px solid var(--line)}.co-obj:first-of-type{border-top:0}.co-obj p{margin:4px 0}.co-obj .q{font-weight:600}.co-obj .better{color:var(--good)}
 .co-phrase p{font:500 17px/1.4 var(--serif);margin:0;color:var(--gold)}
-.co-reveal summary{cursor:pointer;font-weight:600}.co-reveal p{margin:10px 0 0}
+.co-reveal summary{cursor:pointer;font-weight:600}.co-reveal p{margin:10px 0 0}.co-reveal>div{margin-top:12px}.co-obj .pill{margin-left:6px;vertical-align:middle;font-size:11px}
 @media(max-width:760px){.co-top{position:static}.co-cols{grid-template-columns:1fr}.co-b{max-width:92%}.co-chat{max-height:none}.pv-row{grid-template-columns:110px minmax(0,1fr) 24px}.co-deb{align-items:flex-start}}
 </style>
 </body>
