@@ -33,7 +33,7 @@ html,body{margin:0;padding:0}
 </style>
 <script src="config.js?v=0912-2130"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.OO_VERSION="1912-2005"</script><script src="shim.js?v=1912-2005"></script>
+<script>window.OO_VERSION="2012-1935"</script><script src="shim.js?v=2012-1935"></script>
 </head>
 <body>
 <title>Only One Suivi</title>
@@ -8720,7 +8720,7 @@ function mxReadHtml(t) {
   const reply = t.ms.slice().reverse().find((m) => m.dir === "in") || t.ms[t.ms.length - 1];
   const to = reply.dir === "in" ? reply.from_addr : ((reply.to_addrs || [])[0] || {}).address || "";
   const subj = /^(re|tr|fwd?)\s*:/i.test(t.subject) ? t.subject : "Re: " + t.subject;
-  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Tous les mails</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><button type="button" class="primary" id="mx-reply">Répondre</button><button type="button" class="ghost" id="mx-unread">Marquer non lu</button></div></div>' +
+  return '<div class="mx-rh"><button type="button" class="ghost mx-back" id="mx-back">Tous les mails</button><h2>' + esc(t.subject) + '</h2><div class="mx-ra"><button type="button" class="primary" id="mx-reply">Répondre</button><button type="button" class="ghost" id="mx-unread">Marquer non lu</button><button type="button" class="ghost danger" id="mx-trash">Supprimer</button></div></div>' +
     t.ms.map((m) => {
       const b = MX.bodies[m.id];
       const tos = (m.to_addrs || []).map((a) => a.name || a.address).join(", ");
@@ -8742,6 +8742,21 @@ function mxBindRead(t) {
   const back = $("#mx-back"); back && back.addEventListener("click", () => { MX.mobileRead = false; MX.sel = null; mxPaint(); });
   const rp = $("#mx-reply"); rp && rp.addEventListener("click", () => { const c = $("#mx-comp"); if (c) { c.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => { const b = $("#mxc-body"); b && b.focus(); }, 350); } });
   mxBindComposer(t);
+  const tr = $("#mx-trash");
+  tr && tr.addEventListener("click", async () => {
+    if (!tr.classList.contains("armed")) { tr.classList.add("armed"); tr.textContent = t.ms.length > 1 ? "Supprimer les " + t.ms.length + " mails ?" : "Confirmer la suppression"; setTimeout(() => { if (tr.isConnected) { tr.classList.remove("armed"); tr.textContent = "Supprimer"; } }, 5000); return; }
+    const ids = t.ms.map((m) => m.id);
+    tr.disabled = true; tr.textContent = "Suppression…";
+    try {
+      const r = await window.OO_SB.functions.invoke("mail-sync", { body: { action: "trash", ids } });
+      if (r.error || (r.data && r.data.error)) throw new Error((r.data && r.data.error) || "erreur");
+      MX.list = (MX.list || []).filter((m) => !ids.includes(m.id));
+      MX.sel = null; MX.mobileRead = false;
+      state.mailsUnread = mxThreads().filter((x) => x.unread).length;
+      toast(ids.length > 1 ? "Conversation supprimée, elle est dans la corbeille iCloud" : "Mail supprimé, il est dans la corbeille iCloud");
+      mxPaint();
+    } catch (e) { tr.disabled = false; tr.classList.remove("armed"); tr.textContent = "Supprimer"; toast("La suppression n'a pas marché, réessaie"); }
+  });
   const un = $("#mx-unread");
   un && un.addEventListener("click", () => {
     const last = t.ms.slice().reverse().find((m) => m.dir === "in");

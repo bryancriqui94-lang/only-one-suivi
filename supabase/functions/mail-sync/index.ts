@@ -209,6 +209,39 @@ async function setSeen(im: Imap, ids: string[], seen: boolean) {
   await admin.from("mails").update({ seen }).in("id", ids);
 }
 
+// Supprimer : le mail part dans la corbeille iCloud (donc aussi dans Spark), puis sort de l'appli.
+async function trashMails(im: Imap, ids: string[]) {
+  const { data } = await admin.from("mails").select("id,folder,uid").in("id", ids);
+  const r = await im.cmd('LIST "" "*"');
+  const boxes = r.items.map((it) => {
+    const m = it.text.match(/^\* LIST \(([^)]*)\) (?:"[^"]*"|NIL) (.*)$/i);
+    if (!m) return null;
+    let path = m[2].trim();
+    if (path === "\u0000") path = new TextDecoder().decode(it.lits[0]);
+    else path = path.replace(/^"|"$/g, "").replace(/\\"/g, '"');
+    return { flags: m[1], path };
+  }).filter(Boolean) as { flags: string; path: string }[];
+  const trash = boxes.find((m) => /\\Trash/i.test(m.flags)) || boxes.find((m) => /^(deleted messages|trash|corbeille)$/i.test(m.path));
+  if (!trash) throw new Error("Corbeille iCloud introuvable : rien n'a été supprimé.");
+  let moved = 0;
+  for (const f of await folders(im)) {
+    const uids = (data || []).filter((m: Any) => m.folder === f.key).map((m: Any) => m.uid);
+    if (!uids.length) continue;
+    await im.cmd("SELECT " + q(f.path));
+    const set = uids.join(",");
+    let ok = false;
+    try { await im.cmd("UID MOVE " + set + " " + q(trash.path)); ok = true; } catch (_e) { /* serveur sans MOVE */ }
+    if (!ok) {
+      await im.cmd("UID COPY " + set + " " + q(trash.path));
+      await im.cmd("UID STORE " + set + " +FLAGS.SILENT (\\Deleted)");
+      try { await im.cmd("UID EXPUNGE " + set); } catch (_e) { await im.cmd("EXPUNGE"); }
+    }
+    moved += uids.length;
+  }
+  await admin.from("mails").delete().in("id", ids);
+  return moved;
+}
+
 const b64 = (s: string) => { const by = new TextEncoder().encode(s); let bin = ""; for (let i = 0; i < by.length; i++) bin += String.fromCharCode(by[i]); return btoa(bin); };
 const wrap76 = (s: string) => s.replace(/.{1,76}/g, (m) => m + "\r\n");
 const hdr = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : "=?UTF-8?B?" + b64(s) + "?=");
@@ -338,7 +371,9 @@ Deno.serve(async (req: Request) => {
     client = await connect(c);
     if (action === "test") {
       const fl = await folders(client);
-      return json({ ok: true, folders: fl });
+      const lr = await client.cmd('LIST "" "*"');
+      const trash = lr.items.map((it: Any) => it.text).find((x: string) => /\\Trash/i.test(x)) || "";
+      return json({ ok: true, folders: fl, corbeille: !!trash });
     }
     if (action === "send") {
       if (cronTok) return json({ error: "acces" }, 403);
@@ -346,6 +381,11 @@ Deno.serve(async (req: Request) => {
       const budget = { left: 20 };
       for (const f of await folders(client)) if (f.key === "sent") await syncFolder(client, f, budget);
       return json({ ok: true, ...out });
+    }
+    if (action === "trash") {
+      if (cronTok) return json({ error: "acces" }, 403);
+      const n = await trashMails(client, (body.ids || []).map(String).slice(0, 200));
+      return json({ ok: true, trashed: n });
     }
     if (action === "seen") {
       await setSeen(client, (body.ids || []).slice(0, 200), body.seen !== false);
